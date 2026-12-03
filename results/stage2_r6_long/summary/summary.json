@@ -1,0 +1,31 @@
+[
+ {
+  "run": "lr_0.0003",
+  "pattern": "FXFRFRFRFXFRFRFRFX",
+  "params_M": 48.72,
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "step": 50000,
+  "done": true,
+  "val_ema_loss": 0.00020899717128486373,
+  "val_ema_vmse_u0.2": 0.005217298632487655,
+  "val_ema_vmse_u0.5": 0.0024147620424628258,
+  "val_ema_vmse_u0.8": 0.004710935987532139,
+  "sec_per_step": 0.38353943824768066,
+  "tokens_per_s": 384461.1148039916,
+  "data_frac": 0.015325681985015825,
+  "peak_mem_gb": 36.15,
+  "gflops_per_frame": 3.514,
+  "eval_step": 50000,
+  "psnr": 21.4406,
+  "psnr_sem": 0.4407,
+  "ssim": 0.6804,
+  "lpips": 0.2123,
+  "copy_psnr": 17.2662,
+  "copy_lpips": 0.3004,
+  "tf_psnr": 31.6024,
+  "tf_lpips": 0.019,
+  "copyprev_psnr": 21.5356,
+  "copyprev_lpips": 0.122,
+  "sec_per_frame_per_batch": 3.845041607817014
+ }
+]

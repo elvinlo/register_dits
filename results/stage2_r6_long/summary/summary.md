@@ -1,0 +1,3 @@
+| run | pattern | params_M | gpu | step | done | val_ema_loss | val_ema_vmse_u0.2 | val_ema_vmse_u0.5 | val_ema_vmse_u0.8 | sec_per_step | tokens_per_s | data_frac | peak_mem_gb | gflops_per_frame | eval_step | psnr | psnr_sem | ssim | lpips | copy_psnr | copy_lpips | tf_psnr | tf_lpips | copyprev_psnr | copyprev_lpips | sec_per_frame_per_batch |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| lr_0.0003 | FXFRFRFRFXFRFRFRFX | 48.72 | NVIDIA A100-SXM4-80GB | 50000 | True | 0.000209 | 0.005217 | 0.002415 | 0.004711 | 0.3835 | 3.845e+05 | 0.01533 | 36.15 | 3.514 | 50000 | 21.44 | 0.4407 | 0.6804 | 0.2123 | 17.27 | 0.3004 | 31.6 | 0.019 | 21.54 | 0.122 | 3.845 |

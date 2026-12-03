@@ -1,0 +1,55 @@
+# Stage 2, r9: all 9 cross-frame layers register-only (50k steps)
+
+- **What:** pattern `FRFRFRFRFRFRFRFRFR`. No layer lets patches attend across frames.
+  - All history reaches a frame through its 8 registers: the registers attend to past registers in the R layers, and patches read their own frame's registers in the F layers.
+  - 48.7M parameters, 2.65 GFLOPs per frame, half of stage 1's 5.25.
+- **Training:** lr 3e-4, batch 64 × 32 frames, EMA 0.9999, seed 0, 50k steps.
+  - 1× A100, 0.24 s/step, 3.4 h, 24 GB peak memory.
+  - Steps were slower (~0.46 s/step) while diagnostics shared the GPU early on.
+- **Where:** tnr-3, `~/runs/stage2_r9_long/lr_0.0003/`.
+- **Command:** `python scripts/baseline.py --config configs/stage2_r9.yaml --data ~/memory_maze --out ~/runs/stage2_r9_long --lrs 3e-4 --steps 50000 --keep-every 10000`
+- **Code:** commit ec6584c, clean tree.
+- **Copy scope:** this folder holds the 50k run only. The log is cut at the 50k `done` event. The decay extension to 70k continues in the same run directory.
+
+## Training health
+- No non-finite gradients and no loss spikes.
+- The gradient norm was about 4× r8's in the first 3k steps, then normal.
+- The EMA validation loss still fell 5.8% over the last 5k steps.
+
+## Full evaluations (64 held-out clips, 8 context → 24 generated frames, 50 DDIM steps, EMA weights)
+
+| Step | Test loss (256 clips) | Rollout PSNR / SSIM / LPIPS | Teacher-forced PSNR / LPIPS |
+|---|---|---|---|
+| 10k | 0.000519 | 17.78 / 0.567 / 0.304 | 23.03 / 0.105 |
+| 20k | 0.000345 | 19.96 / 0.635 / 0.240 | 28.17 / 0.039 |
+| 30k | 0.000281 | 20.66 / 0.654 / 0.223 | 29.75 / 0.029 |
+| 40k | 0.000245 | 21.37 / 0.681 / 0.210 | 30.72 / 0.024 |
+| **50k** | **0.000222** | **21.76 / 0.688 / 0.201** | **31.40 / 0.021** |
+| copy baselines | | 17.27 / 0.543 / 0.300 | 21.54 / 0.122 |
+
+## Comparison at 50k (paired over the same 64 clips, mean ± SEM)
+
+| r9 minus | Teacher-forced PSNR | Rollout PSNR | Rollout LPIPS |
+|---|---|---|---|
+| stage 1, seed 0 | +0.18 ± 0.06 | +0.69 ± 0.24 | −0.013 ± 0.008 |
+| stage 1, seed 1 | −0.41 ± 0.06 | +0.40 ± 0.20 | −0.011 ± 0.007 |
+| r2 | +0.25 ± 0.06 | +0.90 ± 0.26 | −0.017 ± 0.009 |
+| r4 | +0.66 ± 0.06 | +0.69 ± 0.23 | −0.016 ± 0.008 |
+| r6 | −0.20 ± 0.05 | | |
+
+- **Removing all patch-level cross-frame attention did not hurt.**
+  - **Teacher-forced PSNR** lies between the two stage 1 seeds.
+  - **Test loss** (0.000222) is 3.7% above seed 0's and 12% above seed 1's.
+  - **Rollout** is the best of all models so far: PSNR 21.76, LPIPS 0.201.
+- **Rollout PSNR by generated frame:** 31.75, 30.22, 27.29, 23.91, 20.70, 18.91, 17.68, 16.52 (frames 1, 2, 4, 8, 12, 16, 20, 24). The advantage sits in frames 8–24, where every model is already inventing content.
+  - Whether that means less drift or a more conservative style of invention needs a second seed or more clips.
+
+## Samples (`lr_0.0003/eval/step0050000_samples.png`)
+- Geometry and camera motion are followed for all 24 frames, as in stage 1.
+- **Clip 2:** r9 stays closest to the ground truth (blue walls throughout). The other models add pink, yellow or green objects.
+- **Clip 3:** after the yellow wall, r9 invents a large salmon room. The others invent a brown wall with red targets, and the ground truth is a green maze.
+- **Clip 1:** after the turn, r9 invents brown walls.
+- In the quick evaluations, r9 wrongly recolored a wall at 20k (fixed by 30k). At 30k–40k it moved a pink patch from the frame edge into the middle, as r4 and r6 did.
+
+## Diagnostics
+Running on the 50k checkpoint (`diagnostics/step50000/`, added when done).

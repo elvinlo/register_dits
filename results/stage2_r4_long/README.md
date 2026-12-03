@@ -1,6 +1,6 @@
 # Stage 2, r4: 4 of 9 cross-frame layers register-only (50k steps)
 
-- **What:** the 18-layer model with pattern `FXFRFXFRFXFRFXFRFX`. Layers 4, 8, 12 and 16 are register-only (R): only the 8 registers per frame attend across frames, and patches skip those blocks. 48.7M parameters, 4.09 GFLOPs per frame (stage 1: 4.61).
+- **What:** the 18-layer model with pattern `FXFRFXFRFXFRFXFRFX`. Layers 4, 8, 12 and 16 are register-only (R): only the 8 registers per frame attend across frames, and patches skip those blocks. 48.7M parameters, 4.09 GFLOPs per frame, against 5.25 for stage 1 (22% less).
 - **Training:** lr 3e-4, AdamW, batch 64 × 32 frames, EMA 0.9999, seed 0, 50k steps.
   - 1× A100 80 GB, 0.46 s/step, 6.6 h, 44 GB peak memory.
   - Stage 1 takes 0.61 s/step, so r4 is about 25% faster per step.

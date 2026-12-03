@@ -39,7 +39,7 @@ Stage 1 has no R layers, so only the X-layer cuts apply. Rise in v-MSE when a pa
 | `x_swap`: X layers read a different clip's past | +45 / +183 / +298% | +210 / +448 / +476% |
 
 - Even with full attention everywhere, the model reads earlier frames mostly through their patches.
-- Past registers carry a real share that grows with training: +6–14% at 50k. That is more than the register path carries in r2 or r4 (`r_swap` +1–28%), where the R layers are the only cross-frame route for registers.
+- Past registers carry a real share that grows with training: +6–14% at 50k. The same cut costs less in r2 (+4–7%) and r4 (+5–6%) at 50k, where some cross-frame register traffic moves into the R layers.
 - **Probes at 50k** (best layer, test R²; lags 0 / 1 / 4 / 8 / 16):
   - pose relative to frame t−k: registers 0.99 / 0.70 / 0.78 / 0.69 / 0.45; patches 0.84 / 0.85 / 0.67 / 0.52 / 0.36.
   - 8×8 thumbnail: registers 0.82 / 0.73 / 0.59 / 0.40 / 0.19; patches 0.82 / 0.73 / 0.51 / 0.30 / 0.19.

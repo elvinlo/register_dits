@@ -99,3 +99,23 @@ def test_ridge_r2():
     good = ridge_r2(X[:400], Y[:400], groups[:400], X[400:], Y[400:])
     bad = ridge_r2(X[:400], torch.randn(400, 3, generator=g), groups[:400], X[400:], torch.randn(200, 3, generator=g))
     assert good["r2"] > 0.99 and bad["r2"] < 0.1
+
+
+def test_swap_and_skip():
+    """Swapping the past with an identical clip changes nothing; with a different clip it changes later frames only.
+    r_skip makes the output independent of the R blocks' weights."""
+    m = small("FXFRFX")
+    x, t, c = inputs(T=6, B=1)
+    x2, t2, c2 = x.repeat(2, 1, 1, 1, 1), t.repeat(2, 1), c.repeat(2, 1, 1)
+    with torch.no_grad():
+        for cut in ("x_swap", "r_swap"):
+            d = (traced_forward(m, x2, t2, c2, (cut,)) - traced_forward(m, x2, t2, c2)).abs().max()
+            assert d < 1e-5, cut
+        xb, tb, cb = inputs(T=6, B=2)
+        for cut in ("x_swap", "r_swap"):
+            y, y0 = traced_forward(m, xb, tb, cb, (cut,)), traced_forward(m, xb, tb, cb)
+            assert (y - y0)[:, 0].abs().max() < 1e-5 and (y - y0)[:, 1:].abs().max() > 1e-4, cut
+        y = traced_forward(m, xb, tb, cb, ("r_skip",))
+        for p in m.blocks[3].parameters():
+            p.add_(0.1)
+        assert (traced_forward(m, xb, tb, cb, ("r_skip",)) - y).abs().max() < 1e-6

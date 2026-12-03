@@ -14,30 +14,42 @@ import torch.nn.functional as F
 from .diffusion import alpha_sigma
 from .model import VideoDiT, apply_rope, modulate, rope_tables, timestep_embedding
 
-CUTS = ("r_past", "x_past_reg", "x_past_patch")
+CUTS = ("r_past", "x_past_reg", "x_past_patch", "r_skip", "r_swap", "x_swap")
+# r_past / x_past_*: remove those keys (attention renormalises over the rest). r_skip: R blocks are identity.
+# r_swap / x_swap: keys and values of PAST frames come from another clip of the batch (rolled by one), so the past
+# looks normal but carries the wrong content; own-frame keys are unchanged.
 GROUPS = ("noisy_patch", "noisy_reg", "clean_patch", "clean_reg")     # query groups for attention statistics
 
 
 # ----------------------------------------------------------------------------- traced forward
-def _attend(attn, x, cos, sin, allow, on_probs: Optional[Callable] = None):
-    """Explicit softmax attention. x: (B, L, D); allow: (L, L) bool, True = may attend."""
+def _attend(attn, x, cos, sin, allow, on_probs: Optional[Callable] = None, swap=None):
+    """Explicit softmax attention. x: (B, L, D); allow: (L, L) bool, True = may attend. swap: optional (L, L) bool;
+    for those (query, key) pairs the key and value come from the next clip in the batch."""
     B, L, D = x.shape
     H, Dh = attn.heads, D // attn.heads
     q, k, v = attn.qkv(x).view(B, L, 3, H, Dh).permute(2, 0, 3, 1, 4)
     q, k = apply_rope(attn.qn(q), cos, sin), apply_rope(attn.kn(k), cos, sin)
     s = (q.float() @ k.float().transpose(-1, -2)) / math.sqrt(Dh)
-    p = s.masked_fill(~allow, float("-inf")).softmax(-1)                     # (B, H, L, L)
+    if swap is None:
+        p = s.masked_fill(~allow, float("-inf")).softmax(-1)                 # (B, H, L, L)
+        out = p.to(v.dtype) @ v
+    else:
+        ks, vs = k.roll(1, 0), v.roll(1, 0)
+        s2 = (q.float() @ ks.float().transpose(-1, -2)) / math.sqrt(Dh)
+        pp = torch.cat([s.masked_fill(~(allow & ~swap), float("-inf")),
+                        s2.masked_fill(~(allow & swap), float("-inf"))], -1).softmax(-1)
+        out = pp[..., :L].to(v.dtype) @ v + pp[..., L:].to(v.dtype) @ vs
+        p = pp[..., :L] + pp[..., L:]
     if on_probs is not None:
         on_probs(p)
-    out = (p.to(v.dtype) @ v).transpose(1, 2).reshape(B, L, D)
-    return attn.proj(out)
+    return attn.proj(out.transpose(1, 2).reshape(B, L, D))
 
 
-def _block(blk, x, c, cos, sin, allow, on_probs=None):
+def _block(blk, x, c, cos, sin, allow, on_probs=None, swap=None):
     B, T, n, D = x.shape
     s1, sc1, g1, s2, sc2, g2 = blk.ada(c)[:, :, None].chunk(6, -1)
     h = modulate(blk.norm1(x), s1, sc1)
-    a = _attend(blk.attn, h.reshape(B, T * n, D), cos, sin, allow, on_probs).view(B, T, n, D)
+    a = _attend(blk.attn, h.reshape(B, T * n, D), cos, sin, allow, on_probs, swap).view(B, T, n, D)
     x = x + g1 * a
     return x + g2 * blk.mlp(modulate(blk.norm2(x), s2, sc2))
 
@@ -63,7 +75,12 @@ def layer_masks(cfg, T: int, device, cuts: Iterable[str] = ()) -> Dict[str, torc
         r &= (fr[:, None] - fr[None, :]) < cfg.window
     if "r_past" in cuts:
         r &= fr[None, :] == fr[:, None]
-    return dict(F=fq == fk, X=x, R=r)
+    out = dict(F=fq == fk, X=x, R=r)
+    if "x_swap" in cuts:
+        out["X_swap"] = past
+    if "r_swap" in cuts:
+        out["R_swap"] = fr[None, :] < fr[:, None]
+    return out
 
 
 def traced_forward(model: VideoDiT, x_t, t, cond, cuts: Iterable[str] = (),
@@ -84,10 +101,13 @@ def traced_forward(model: VideoDiT, x_t, t, cond, cuts: Iterable[str] = (),
         if blk.kind == "F":
             tok = _block(blk, tok, c, cos_f, sin_f, masks["F"], hook)
         elif blk.kind == "X":
-            tok = _block(blk, tok, c, cos.reshape(T * N, -1), sin.reshape(T * N, -1), masks["X"], hook)
+            tok = _block(blk, tok, c, cos.reshape(T * N, -1), sin.reshape(T * N, -1), masks["X"], hook,
+                         masks.get("X_swap"))
+        elif "r_skip" in set(cuts):
+            continue
         else:
             reg = _block(blk, tok[:, :, P:].contiguous(), c, cos[:, P:].reshape(T * R, -1),
-                         sin[:, P:].reshape(T * R, -1), masks["R"], hook)
+                         sin[:, P:].reshape(T * R, -1), masks["R"], hook, masks.get("R_swap"))
             tok = torch.cat([tok[:, :, :P], reg], 2)
     h = tok[:, :, :P]
     sh, sc = model.ada_out(c[:, :, None]).chunk(2, -1)

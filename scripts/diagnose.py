@@ -133,11 +133,13 @@ def interventions(model, data, a, dev):
     cfg = model.cfg
     cuts = [()]
     if "R" in cfg.pattern:
-        cuts.append(("r_past",))
+        cuts += [("r_past",), ("r_swap",), ("r_skip",)]
     if "X" in cfg.pattern:
         if cfg.registers:
             cuts.append(("x_past_reg",))
-        cuts.append(("x_past_patch",))
+        cuts += [("x_past_patch",), ("x_swap",)]
+    if "R" in cfg.pattern and "X" in cfg.pattern:
+        cuts.append(("r_swap", "x_swap"))                 # no correct past at all: the floor for using history
     levels = (0.2, 0.5, 0.8)
     err = {"+".join(c) or "none": {u: [] for u in levels} for c in cuts}
     check = None

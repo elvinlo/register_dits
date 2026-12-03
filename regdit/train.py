@@ -207,6 +207,8 @@ def main(argv=None):
         ema.shadow.load_state_dict(ck["ema"])
         opt.load_state_dict(ck["opt"])
         step = ck["step"]
+        # Reseed, or the resumed segment would replay the clip order and noise draws of steps 0, 1, ...
+        torch.manual_seed(tc.get("seed", 0) + step)
         print(f"[train] resumed at step {step}")
     fwd = torch.compile(model) if tc.get("compile", False) else model     # same weights; compiled forward
     yaml.safe_dump(cfg, open(run / "config.yaml", "w"), sort_keys=False)    # after loading: a mismatch fails first

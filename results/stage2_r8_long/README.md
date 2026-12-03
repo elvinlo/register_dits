@@ -1,4 +1,4 @@
-# Stage 2, r8: 8 of 9 cross-frame layers register-only (50k steps)
+# Stage 2, r8: 8 of 9 cross-frame layers register-only (50k steps, then decay to 70k)
 
 - **What:** pattern `FRFRFRFRFXFRFRFRFR`. A single full cross-frame layer (X) sits at layer 10; the other eight cross-frame layers are register-only (R).
   - 48.7M parameters, 2.94 GFLOPs per frame, 56% of stage 1's 5.25.
@@ -7,7 +7,13 @@
 - **Command:** `python scripts/baseline.py --config configs/stage2_r8.yaml --data ~/memory_maze --out ~/runs/stage2_r8_long --lrs 3e-4 --steps 50000 --keep-every 10000`
 - **Code:** commit ec6584c, clean tree.
 - **When it started:** after the r6 stability gate (r6 checked stable at 9k).
-- **Copy scope:** this folder holds the 50k run only. The log is cut at the 50k `done` event. The decay extension to 70k continues in the same run directory.
+- **Decay extension (50k → 70k):** resumed from the 50k checkpoint, with the learning rate falling linearly from 3e-4 to 0. See [Decay to 70k](#decay-to-70k).
+  - `python scripts/baseline.py --config configs/stage2_r8.yaml --data ~/memory_maze --out ~/runs/stage2_r8_long --lrs 3e-4 --steps 70000 --keep-every 10000 --set train.decay_start=50000`, queued by `scripts/extend_after.sh`.
+  - Commit 68281f1. 0.30 s/step, 1.7 h.
+- **Files:**
+  - `lr_0.0003/config.yaml` is the 70k config; `config_until_50000.yaml` is the original one.
+  - `log.jsonl` covers both phases. Every step appears once, with a `resumed` event at 50000.
+  - `console.log` and `console_decay.log` are the two phases' consoles.
 
 ## Training health
 - No non-finite gradients and no loss spikes.
@@ -41,6 +47,35 @@
   - Its rollout ties r9's.
 - **It has been ahead of stage 1 seed 0 at every evaluation from 10k on.**
 - **One full cross-frame layer is enough** to recover the 0.5 dB of teacher-forced PSNR that r9 gives up.
+
+## Decay to 70k
+The run was resumed from 50k with the learning rate falling linearly from 3e-4 to 0 at 70k. It had no loss spikes and no non-finite gradients; the logged learning rate follows the schedule exactly.
+
+| Step | Weights | Test loss (256 clips) | Rollout PSNR / SSIM / LPIPS | Teacher-forced PSNR / LPIPS |
+|---|---|---|---|---|
+| 50k | EMA | 0.000209 | 21.69 / 0.686 / 0.203 | 31.96 / 0.018 |
+| 60k | EMA | 0.000190 | 22.31 / 0.711 / 0.191 | 32.68 / 0.016 |
+| 70k | EMA | 0.000174 | 22.82 / 0.725 / 0.180 | 33.51 / 0.014 |
+| **70k** | **raw** | **0.000168** | **23.22 / 0.739 / 0.178** | **33.99 / 0.013** |
+
+Paired over the same 64 clips (mean ± SEM):
+
+| | Teacher-forced PSNR | Rollout PSNR |
+|---|---|---|
+| 60k − 50k (EMA) | +0.72 ± 0.02 | +0.62 ± 0.19 |
+| 70k − 60k (EMA) | +0.83 ± 0.04 | +0.50 ± 0.18 |
+| 70k − 50k (EMA) | +1.55 ± 0.05 | +1.12 ± 0.26 |
+| 70k raw − 70k EMA | +0.48 ± 0.03 | +0.41 ± 0.15 |
+
+- **The decay added 1.55 dB teacher-forced PSNR**, as for r9 (+1.61) and r6 (+1.59).
+- **At 70k the raw weights beat the EMA** by 0.48 dB teacher-forced and 0.41 dB rollout. The EMA (about a 10k-step average) still mixes in weights from early in the decay.
+- **Against r9 at 70k (both raw, paired):** teacher-forced +0.53 ± 0.06 dB, rollout +0.04 ± 0.31 dB. At 50k (EMA) r8 led r9 by 0.56 dB teacher-forced, so the decay leaves the gap unchanged. r8 is the best model so far on teacher-forced PSNR; rollout does not separate the two.
+- **The gain sits in the near frames.** Rollout PSNR at generated frames 1 / 8 / 16 / 24: 50k 32.60 / 23.67 / 18.65 / 16.10; 70k EMA 34.42 / 25.08 / 19.52 / 16.65; 70k raw 34.74 / 25.76 / 19.89 / 16.96.
+- **Not converged.** Validation loss per 4k steps (raw / EMA): −3.6 / −4.2% at 40k→44k and −2.3 / −3.8% at 46k→50k under the constant learning rate; −5 to −7% / −3.6 to −4.0% during the decay, and still −5.6 / −3.1% over the last 4k. Teacher-forced PSNR gained more in the second half of the decay (+0.83) than in the first (+0.72).
+- **Samples at 70k** (`step0070000_samples.png`, `step0070000_raw_samples.png`):
+  - Geometry and camera motion are followed as before.
+  - In clip 4, r8 now invents the same brown wall and oversized red targets as r9 at 70k. At 50k it invented a large salmon room.
+  - In clip 2, it invents a maroon room where it showed dark green at 50k. The ground truth is dark teal.
 
 ## Samples (`lr_0.0003/eval/step0050000_samples.png`)
 - **Geometry and camera motion** are followed for all 24 frames.

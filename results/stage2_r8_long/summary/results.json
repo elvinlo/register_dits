@@ -109,6 +109,50 @@
    "tf_lpips": 0.018,
    "copyprev_psnr": 21.5356,
    "copyprev_lpips": 0.122
+  },
+  {
+   "lr": 0.0003,
+   "run": "lr_0.0003",
+   "step": 60000,
+   "test_loss_ema": 0.00019,
+   "test_loss_raw": 0.000195,
+   "ema_vmse_u0.2": 0.004668,
+   "ema_vmse_u0.5": 0.002128,
+   "ema_vmse_u0.8": 0.004268,
+   "psnr": 22.3138,
+   "ssim": 0.7107,
+   "lpips": 0.191,
+   "psnr_first": 33.5331,
+   "psnr_last": 16.2645,
+   "copy_psnr": 17.2662,
+   "copy_lpips": 0.3004,
+   "tf_psnr": 32.6823,
+   "tf_ssim": 0.9278,
+   "tf_lpips": 0.016,
+   "copyprev_psnr": 21.5356,
+   "copyprev_lpips": 0.122
+  },
+  {
+   "lr": 0.0003,
+   "run": "lr_0.0003",
+   "step": 70000,
+   "test_loss_ema": 0.000174,
+   "test_loss_raw": 0.000168,
+   "ema_vmse_u0.2": 0.00428,
+   "ema_vmse_u0.5": 0.001961,
+   "ema_vmse_u0.8": 0.004012,
+   "psnr": 22.8152,
+   "ssim": 0.7248,
+   "lpips": 0.1805,
+   "psnr_first": 34.4185,
+   "psnr_last": 16.6523,
+   "copy_psnr": 17.2662,
+   "copy_lpips": 0.3004,
+   "tf_psnr": 33.5082,
+   "tf_ssim": 0.9394,
+   "tf_lpips": 0.014,
+   "copyprev_psnr": 21.5356,
+   "copyprev_lpips": 0.122
   }
  ],
  "args": {
@@ -122,7 +166,7 @@
   "lrs": [
    0.0003
   ],
-  "steps": 50000,
+  "steps": 70000,
   "keep_every": 10000,
   "batch": 64,
   "grad_accum": 1,
@@ -131,7 +175,9 @@
   "eval_clips": 256,
   "gen_clips": 64,
   "gen_steps": 50,
-  "set": []
+  "set": [
+   "train.decay_start=50000"
+  ]
  },
- "hours": 4.7
+ "hours": 1.87
 }

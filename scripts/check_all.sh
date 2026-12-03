@@ -1,20 +1,15 @@
 #!/usr/bin/env bash
-# Health check of every long run, one per Thunder instance (run from the laptop):
-#   bash scripts/check_all.sh            # monitor.py on each instance + GPU use
-# Instance -> experiment mapping is in RUNS below (edit if it changes).
+# Health check of every long run listed in scripts/runs.txt (run from the laptop). Runs not started yet are skipped.
+#   bash scripts/check_all.sh
 set -uo pipefail
-RUNS=(
-  "tnr-0 stage1_long"
-  "tnr-1 stage2_r2_long"
-  "tnr-2 stage2_r4_long"
-  "tnr-3 stage1_long_seed1"
-)
-for r in "${RUNS[@]}"; do
-  set -- $r
-  HOST=$1; EXP=$2
+cd "$(dirname "$0")/.."
+grep -v '^#' scripts/runs.txt | while read -r HOST EXP; do
+  [ -n "$HOST" ] || continue
+  ssh -o ConnectTimeout=15 -n "$HOST" "test -f ~/runs/$EXP/lr_0.0003/log.jsonl" 2>/dev/null || continue
   echo "################ $HOST: $EXP"
-  ssh -o ConnectTimeout=15 "$HOST" "cd ~/register_dits && source .venv/bin/activate && \
+  ssh -o ConnectTimeout=15 -n "$HOST" "cd ~/register_dits && source .venv/bin/activate && \
     python scripts/monitor.py ~/runs/$EXP/lr_0.0003 2>&1 | tail -n +2; \
+    grep -aq RUN_FINISHED ~/runs/$EXP.console && echo '  status    FINISHED (training + evaluation)'; \
     nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv,noheader | sed 's/^/  gpu       /'; \
     tmux ls 2>/dev/null | sed 's/^/  tmux      /'" || echo "  (unreachable)"
 done

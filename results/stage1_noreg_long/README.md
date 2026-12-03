@@ -46,4 +46,19 @@ Compared side by side with stage 1 seed 0 on the same clips:
 - **Small targets** are lost in rollouts, as in stage 1 (clip 0: blue targets).
 
 ## Diagnostics (`diagnostics/step50000/`)
-Running.
+With no registers, only the patch cuts apply. Rise in v-MSE, for noise 0.2 / 0.5 / 0.8, next to stage 1 (seed 0 / seed 1):
+
+| Cut | No registers | Stage 1 s0 | Stage 1 s1 |
+|---|---|---|---|
+| `x_past_patch`: X layers can't attend to past patches | +15 / +55 / +143% | +29 / +63 / +147% | +21 / +63 / +165% |
+| `x_swap`: X layers read a different clip's past | +251 / +602 / +636% | +210 / +448 / +476% | +194 / +445 / +540% |
+| `x_past_reg`: X layers can't attend to past registers | — | +14 / +12 / +6% | +6 / +4 / +2% |
+
+- **History is used as in stage 1.**
+  - Patch queries send 44–80% of their attention to past patches (stage 1: 37–76%).
+  - Removing the past costs about as much.
+  - A wrong past costs somewhat more (+251–636% against +194–540%).
+- **Probes** (best layer, test R², lags 0 / 1 / 4 / 8 / 16):
+  - pose from patches: 0.73 / 0.89 / 0.70 / 0.51 / 0.35 (stage 1 seed 0: 0.84 / 0.85 / 0.67 / 0.52 / 0.36).
+  - thumbnail from patches: 0.82 / 0.73 / 0.50 / 0.31 / 0.19 (stage 1 seed 0: 0.82 / 0.73 / 0.51 / 0.30 / 0.19).
+- **Reading:** the patches hold the same information with or without registers. Stage 1's registers carry little that the patches lack, which fits `x_past_reg` costing only +2–14% in stage 1.

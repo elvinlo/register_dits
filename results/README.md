@@ -11,6 +11,7 @@ log, config, metric and sample except checkpoints, which stay on the GPU instanc
 | Stage 2 r2 | 2026-12-03 | 18 layers, 48.7M, 2 of 9 cross-frame layers register-only | 50k steps, seed 0 | Rollout PSNR 20.86, teacher-forced 31.15, test loss 0.000218. Teacher-forced −0.07 ± 0.05 dB vs stage 1 seed 0. | [stage2_r2_long](stage2_r2_long/) |
 | Stage 2 r4 | 2026-12-03 | 18 layers, 48.7M, 4 of 9 cross-frame layers register-only | 50k steps, seed 0 | Rollout PSNR 21.07 vs copy 17.27; teacher-forced 30.74 vs 21.54. Teacher-forced −0.48 ± 0.05 dB vs stage 1 seed 0, within the seed spread. Cutting the register path costs ≤20%. | [stage2_r4_long](stage2_r4_long/) |
 | Stage 2 r6 | 2026-12-03 | 18 layers, 48.7M, 6 of 9 register-only | 50k steps, seed 0 | Rollout PSNR 21.44, teacher-forced 31.60, test loss 0.000218. Between the two stage 1 seeds. | [stage2_r6_long](stage2_r6_long/) |
+| Stage 2 r8 | 2026-12-03 | 18 layers, 48.7M, 8 of 9 register-only (one full cross-frame layer) | 50k steps, seed 0 | Best at 50k: teacher-forced 31.96 (above both stage 1 seeds), rollout 21.69, test loss 0.000209, at 56% of stage 1's compute. | [stage2_r8_long](stage2_r8_long/) |
 | Stage 2 r9 | 2026-12-03 | 18 layers, 48.7M, all 9 register-only (no patch attention across frames) | 50k steps, seed 0 | Rollout PSNR 21.76 (best so far), teacher-forced 31.40, test loss 0.000222, at half of stage 1's compute. | [stage2_r9_long](stage2_r9_long/) |
 
 Conventions:
@@ -27,8 +28,9 @@ Conventions:
 | r2 | 2 of 9 | 4.67 | 0.000218 | 20.86 / 0.218 | 31.15 |
 | r4 | 4 of 9 | 4.09 | 0.000228 | 21.07 / 0.217 | 30.74 |
 | r6 | 6 of 9 | 3.51 | 0.000218 | 21.44 / 0.212 | 31.60 |
+| r8 | 8 of 9 | 2.94 | 0.000209 | 21.69 / 0.203 | 31.96 |
 | r9 | 9 of 9 | 2.65 | 0.000222 | 21.76 / 0.201 | 31.40 |
-| r8, stage 1 without registers | 8 of 9; — | 2.94; 4.61 | running | | |
+| stage 1 without registers | — | 4.61 | running | | |
 
 Paired teacher-forced PSNR against stage 1 seed 0 (mean ± SEM over clips):
 
@@ -37,6 +39,7 @@ Paired teacher-forced PSNR against stage 1 seed 0 (mean ± SEM over clips):
 | r2 | −0.07 ± 0.05 |
 | r4 | −0.48 ± 0.05 |
 | r6 | +0.38 ± 0.06 |
+| r8 | +0.74 ± 0.06 |
 | r9 | +0.18 ± 0.06 |
 | Stage 1 seed 1 (seed spread) | +0.59 ± 0.05 |
 

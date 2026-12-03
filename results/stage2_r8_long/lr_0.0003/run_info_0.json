@@ -1,0 +1,15 @@
+{
+ "time": "2026-12-03 13:58:36",
+ "host": "instance-90lvcx1u",
+ "python": "3.12.13",
+ "torch": "2.12.1+cu130",
+ "device": "cuda",
+ "params": 48722500,
+ "pattern": "FRFRFRFRFXFRFRFRFR",
+ "cuda_visible_devices": null,
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "gpu_mem_gb": 79.3,
+ "git_commit": "ec6584c1480a6943f2b017203e7229356eb9f37b",
+ "git_dirty": false,
+ "flops_per_frame": 2935062528.0
+}

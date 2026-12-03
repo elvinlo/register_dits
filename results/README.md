@@ -46,7 +46,7 @@ Paired teacher-forced PSNR against stage 1 seed 0 (mean ± SEM over clips):
 - **No breaking point up to 9 of 9.** Every variant lies within, or near, the spread of the two stage 1 seeds.
   - That holds even r9, where history reaches a frame only through its 8 registers.
   - The differences between variants do not follow the number of register-only layers. With one seed per variant, they cannot be ranked.
-- **The register path is used once it has enough layers.** Feeding the R layers another clip's past costs little in r2 and r4 (+1 to +28%), but +136 to +394% in r6 and +147 to +544% in r9. In r9 that is as much as the X path costs stage 1. Between 4 and 6 register-only layers, the model switches from mostly bypassing the registers to relying on them, and quality does not suffer.
+- **The register path is used once it has enough layers.** Feeding the R layers another clip's past costs little in r2 and r4 (+1 to +28%), but +136 to +394% in r6, +200 to +427% in r8 and +147 to +544% in r9. In r9 that is as much as the X path costs stage 1. In r8 the single X layer carries about as much as the registers (`x_swap` +113 to +523%). Between 4 and 6 register-only layers, the model switches from mostly bypassing the registers to relying on them, and quality does not suffer.
 - **Rollout PSNR** cannot tell any model apart. r9's +0.69 ± 0.24 over seed 0 is the largest difference.
 - **Edge content:** in quick evaluations at 30k–40k, r4, r6 and r9 moved a pink patch seen at the frame edge into the middle of the frame (clip 3); stage 1 did not. This is one clip only.
 - **Next:** every model is being extended 50k → 70k with a linear learning-rate decay to 0. The 70k checkpoint becomes the final comparison.

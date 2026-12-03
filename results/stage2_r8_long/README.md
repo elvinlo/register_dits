@@ -49,5 +49,28 @@
   - This is why inventions differ more between the two stage 1 seeds than between related variants.
 - **Clip 1:** after the turn, r8 invents dark olive walls; the ground truth is dark blue.
 
-## Diagnostics
-Running on the 50k checkpoint (`diagnostics/step50000/`, added when done).
+## Diagnostics (`diagnostics/step50000/`)
+r8 keeps one X layer (layer 10), so both paths can be cut. Rise in v-MSE, for noise 0.2 / 0.5 / 0.8:
+
+| Cut | Effect |
+|---|---|
+| `r_past`: R layers see only their own frame | +12 / +47 / +117% |
+| `r_swap`: R layers read a different clip's past | +200 / +330 / +427% |
+| `x_past_reg`: the X layer can't attend to past registers | +3 / +5 / +3% |
+| `x_past_patch`: the X layer can't attend to past patches | +11 / +40 / +85% |
+| `x_swap`: the X layer reads a different clip's past | +113 / +523 / +485% |
+| `r_swap` + `x_swap` | +236 / +489 / +622% |
+| `r_skip`: R blocks removed (off-distribution) | +6035 / +5654 / +2178% |
+
+- **Both paths carry history, and the register path is at least as large as in r6 and r9.**
+  - A wrong past through the R layers costs +200–427%; in r6 it costs +136–394%, and in r9 +147–544%.
+  - A wrong past through the single X layer costs about as much (+113–523%).
+  - In r2 and r4, by contrast, `r_swap` is only +1–28%.
+- **The single X layer reads mostly patches:** 43–60% of its attention goes to past patches and 9–13% to past registers.
+- **The R layers** send 34–87% of their attention to past registers. Layer 14 is lowest, at 34–39%.
+- **Probes** (best layer, test R², lags 0 / 1 / 4 / 8 / 16; lag 0 is the absolute pose, an input):
+  - pose: registers 0.45 / 0.95 / 0.80 / 0.62 / 0.40; patches 0.59 / 0.91 / 0.68 / 0.48 / 0.30.
+  - thumbnail: registers 0.85 / 0.74 / 0.48 / 0.29 / 0.19; patches 0.83 / 0.69 / 0.36 / 0.24 / 0.19.
+- **One X layer restores the patches' knowledge of motion:** pose R² at lag 1 is 0.91 in the patches, against 0.39 in r9, which has no X layer.
+- **The registers hold recent motion best of all models** (0.95 at lag 1), but encode the absolute pose poorly (0.45, against 0.99–1.00 in r2 and r4).
+- **Appearance beyond the window** (lag 16) is at the model-free baseline, as in every model.

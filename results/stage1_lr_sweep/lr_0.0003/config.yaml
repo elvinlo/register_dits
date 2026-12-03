@@ -1,0 +1,44 @@
+name: lr_0.0003
+data:
+  train: /home/ubuntu/memory_maze/prepared/train
+  val: /home/ubuntu/memory_maze/prepared/eval
+  clip_len: 32
+  frame_skip: 1
+  maze_size: 9.0
+  workers: 8
+  val_clips: 64
+model:
+  img: 64
+  patch: 8
+  dim: 384
+  heads: 6
+  pattern: FXFXFXFXFXFX
+  registers: 8
+  window: 8
+  register_memory: window
+diffusion:
+  p_prefix: 0.5
+  loss_weighting: sigmoid
+  sigmoid_bias: -1.0
+  cond_dropout: 0.1
+train:
+  steps: 5000
+  batch: 64
+  lr: 0.0003
+  betas:
+  - 0.9
+  - 0.99
+  weight_decay: 0.001
+  warmup: 1000
+  grad_clip: 1.0
+  ema: 0.999
+  bf16: true
+  compile: false
+  log_every: 100
+  val_every: 500
+  ckpt_every: 1000
+  seed: 0
+  grad_accum: 1
+  resume: true
+  keep_every: 0
+run_dir: /home/ubuntu/runs/baseline

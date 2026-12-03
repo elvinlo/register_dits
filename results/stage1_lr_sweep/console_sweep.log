@@ -1,0 +1,240 @@
+[baseline] scripts/baseline.py --data /home/ubuntu/memory_maze --out /home/ubuntu/runs/baseline --download
+[prepare] 1/1000
+[prepare] 501/1000
+[prepare] wrote 1000 trajectories to /home/ubuntu/memory_maze/prepared/eval
+[prepare] 1/2900
+[prepare] 501/2900
+[prepare] 1001/2900
+[prepare] 1501/2900
+[prepare] 2001/2900
+[prepare] 2501/2900
+[prepare] wrote 2900 trajectories to /home/ubuntu/memory_maze/prepared/train
+
+===== lr_0.0001: train 5000 steps =====
+[train] lr_0.0001: 32.76M params, pattern FXFXFXFXFXFX, device cuda, bf16 True, GFLOPs/frame 3.51
+[lr_0.0001] step 1/5000 (0.0%) | loss 0.04201 ±0.00000 [0.04201, 0.04201] smooth 0.04201 | v-mse lo/mid/hi noise 0.941/0.646/0.341 | gnorm 0.023 (max 0.023) | lr 1.0e-07 | 3.18s/it 46.4k tok/s data 46% | mem 48.5G | ETA 4.4h
+[lr_0.0001] step 100/5000 (2.0%) | loss 0.04168 ±0.00142 [0.03806, 0.04498] smooth 0.04125 | v-mse lo/mid/hi noise 0.932/0.629/0.339 | gnorm 0.023 (max 0.025) | lr 1.0e-05 | 0.70s/it 211.5k tok/s data 1% | mem 48.8G | ETA 1.0h
+[lr_0.0001] step 200/5000 (4.0%) | loss 0.03625 ±0.00130 [0.03347, 0.04183] smooth 0.03651 | v-mse lo/mid/hi noise 0.961/0.554/0.224 | gnorm 0.009 (max 0.025) | lr 2.0e-05 | 0.70s/it 211.7k tok/s data 1% | mem 48.8G | ETA 0.9h
+[lr_0.0001] step 300/5000 (6.0%) | loss 0.03245 ±0.00211 [0.02716, 0.03640] smooth 0.03203 | v-mse lo/mid/hi noise 0.929/0.501/0.177 | gnorm 0.008 (max 0.010) | lr 3.0e-05 | 0.70s/it 211.1k tok/s data 1% | mem 48.8G | ETA 0.9h
+[lr_0.0001] step 400/5000 (8.0%) | loss 0.01853 ±0.00592 [0.00958, 0.02837] smooth 0.01757 | v-mse lo/mid/hi noise 0.654/0.270/0.134 | gnorm 0.016 (max 0.041) | lr 4.0e-05 | 0.70s/it 210.6k tok/s data 1% | mem 48.8G | ETA 0.9h
+[lr_0.0001] step 500/5000 (10.0%) | loss 0.00634 ±0.00114 [0.00494, 0.00931] smooth 0.00738 | v-mse lo/mid/hi noise 0.351/0.077/0.100 | gnorm 0.058 (max 0.099) | lr 5.0e-05 | 0.70s/it 211.5k tok/s data 1% | mem 48.8G | ETA 0.9h
+[lr_0.0001] VAL step 500 | loss 0.00510 (EMA 0.03796) | v-mse given clean half, noise 0.2/0.5/0.8: 0.148/0.062/0.065 (EMA 0.891/0.580/0.314) | 3s
+[lr_0.0001] step 600/5000 (12.0%) | loss 0.00478 ±0.00024 [0.00417, 0.00547] smooth 0.00504 | v-mse lo/mid/hi noise 0.281/0.060/0.081 | gnorm 0.062 (max 0.114) | lr 6.0e-05 | 0.70s/it 211.5k tok/s data 1% | mem 48.8G | ETA 0.9h
+[lr_0.0001] step 700/5000 (14.0%) | loss 0.00416 ±0.00022 [0.00376, 0.00495] smooth 0.00420 | v-mse lo/mid/hi noise 0.266/0.052/0.070 | gnorm 0.058 (max 0.146) | lr 7.0e-05 | 0.70s/it 211.5k tok/s data 1% | mem 48.8G | ETA 0.8h
+[lr_0.0001] step 800/5000 (16.0%) | loss 0.00365 ±0.00025 [0.00317, 0.00480] smooth 0.00364 | v-mse lo/mid/hi noise 0.255/0.045/0.060 | gnorm 0.057 (max 0.179) | lr 8.0e-05 | 0.69s/it 212.8k tok/s data 1% | mem 48.8G | ETA 0.8h
+[lr_0.0001] step 900/5000 (18.0%) | loss 0.00323 ±0.00020 [0.00288, 0.00390] smooth 0.00323 | v-mse lo/mid/hi noise 0.242/0.039/0.053 | gnorm 0.054 (max 0.131) | lr 9.0e-05 | 0.70s/it 211.8k tok/s data 1% | mem 48.8G | ETA 0.8h
+[lr_0.0001] step 1000/5000 (20.0%) | loss 0.00289 ±0.00016 [0.00264, 0.00356] smooth 0.00289 | v-mse lo/mid/hi noise 0.230/0.035/0.048 | gnorm 0.044 (max 0.121) | lr 1.0e-04 | 0.70s/it 210.6k tok/s data 1% | mem 48.8G | ETA 0.8h
+[lr_0.0001] VAL step 1000 | loss 0.00272 (EMA 0.02738) | v-mse given clean half, noise 0.2/0.5/0.8: 0.088/0.032/0.034 (EMA 0.785/0.411/0.185) | 3s
+[lr_0.0001] step 1100/5000 (22.0%) | loss 0.00266 ±0.00011 [0.00239, 0.00297] smooth 0.00266 | v-mse lo/mid/hi noise 0.218/0.032/0.044 | gnorm 0.042 (max 0.085) | lr 1.0e-04 | 0.70s/it 209.7k tok/s data 1% | mem 48.8G | ETA 0.8h
+[lr_0.0001] step 1200/5000 (24.0%) | loss 0.00246 ±0.00008 [0.00228, 0.00268] smooth 0.00248 | v-mse lo/mid/hi noise 0.207/0.030/0.042 | gnorm 0.038 (max 0.067) | lr 1.0e-04 | 0.70s/it 211.3k tok/s data 1% | mem 48.8G | ETA 0.7h
+[lr_0.0001] step 1300/5000 (26.0%) | loss 0.00233 ±0.00008 [0.00214, 0.00255] smooth 0.00233 | v-mse lo/mid/hi noise 0.202/0.028/0.040 | gnorm 0.033 (max 0.071) | lr 1.0e-04 | 0.70s/it 210.2k tok/s data 1% | mem 48.8G | ETA 0.7h
+[lr_0.0001] step 1400/5000 (28.0%) | loss 0.00220 ±0.00008 [0.00204, 0.00242] smooth 0.00221 | v-mse lo/mid/hi noise 0.192/0.026/0.037 | gnorm 0.031 (max 0.064) | lr 1.0e-04 | 0.70s/it 210.2k tok/s data 1% | mem 48.8G | ETA 0.7h
+[lr_0.0001] step 1500/5000 (30.0%) | loss 0.00209 ±0.00006 [0.00195, 0.00224] smooth 0.00209 | v-mse lo/mid/hi noise 0.187/0.025/0.036 | gnorm 0.027 (max 0.043) | lr 1.0e-04 | 0.70s/it 211.0k tok/s data 1% | mem 48.8G | ETA 0.7h
+[lr_0.0001] VAL step 1500 | loss 0.00202 (EMA 0.01509) | v-mse given clean half, noise 0.2/0.5/0.8: 0.064/0.023/0.027 (EMA 0.533/0.215/0.085) | 3s
+[lr_0.0001] step 1600/5000 (32.0%) | loss 0.00202 ±0.00006 [0.00190, 0.00217] smooth 0.00202 | v-mse lo/mid/hi noise 0.183/0.024/0.035 | gnorm 0.027 (max 0.041) | lr 1.0e-04 | 0.70s/it 210.9k tok/s data 1% | mem 48.8G | ETA 0.7h
+[lr_0.0001] step 1700/5000 (34.0%) | loss 0.00193 ±0.00005 [0.00182, 0.00204] smooth 0.00194 | v-mse lo/mid/hi noise 0.178/0.023/0.033 | gnorm 0.024 (max 0.037) | lr 1.0e-04 | 0.71s/it 209.1k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0001] step 1800/5000 (36.0%) | loss 0.00202 ±0.00032 [0.00179, 0.00345] smooth 0.00211 | v-mse lo/mid/hi noise 0.181/0.024/0.034 | gnorm 0.026 (max 0.073) | lr 1.0e-04 | 0.70s/it 211.6k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0001] step 1900/5000 (38.0%) | loss 0.00185 ±0.00007 [0.00168, 0.00208] smooth 0.00186 | v-mse lo/mid/hi noise 0.169/0.022/0.032 | gnorm 0.015 (max 0.032) | lr 1.0e-04 | 0.70s/it 210.9k tok/s data 2% | mem 48.8G | ETA 0.6h
+[lr_0.0001] step 2000/5000 (40.0%) | loss 0.00177 ±0.00005 [0.00168, 0.00198] smooth 0.00178 | v-mse lo/mid/hi noise 0.162/0.021/0.031 | gnorm 0.019 (max 0.035) | lr 1.0e-04 | 0.70s/it 210.3k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0001] VAL step 2000 | loss 0.00174 (EMA 0.00716) | v-mse given clean half, noise 0.2/0.5/0.8: 0.054/0.020/0.024 (EMA 0.276/0.086/0.065) | 3s
+[lr_0.0001] step 2100/5000 (42.0%) | loss 0.00173 ±0.00005 [0.00159, 0.00185] smooth 0.00173 | v-mse lo/mid/hi noise 0.160/0.020/0.030 | gnorm 0.018 (max 0.029) | lr 1.0e-04 | 0.73s/it 201.5k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0001] step 2200/5000 (44.0%) | loss 0.00168 ±0.00005 [0.00156, 0.00180] smooth 0.00168 | v-mse lo/mid/hi noise 0.158/0.020/0.029 | gnorm 0.017 (max 0.027) | lr 1.0e-04 | 0.71s/it 208.6k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0001] step 2300/5000 (46.0%) | loss 0.00164 ±0.00005 [0.00150, 0.00176] smooth 0.00164 | v-mse lo/mid/hi noise 0.155/0.019/0.028 | gnorm 0.016 (max 0.029) | lr 1.0e-04 | 0.71s/it 209.1k tok/s data 2% | mem 48.8G | ETA 0.5h
+[lr_0.0001] step 2400/5000 (48.0%) | loss 0.00159 ±0.00005 [0.00150, 0.00179] smooth 0.00159 | v-mse lo/mid/hi noise 0.154/0.019/0.028 | gnorm 0.015 (max 0.026) | lr 1.0e-04 | 0.71s/it 209.0k tok/s data 1% | mem 48.8G | ETA 0.5h
+[lr_0.0001] step 2500/5000 (50.0%) | loss 0.00156 ±0.00004 [0.00146, 0.00166] smooth 0.00156 | v-mse lo/mid/hi noise 0.148/0.018/0.027 | gnorm 0.015 (max 0.020) | lr 1.0e-04 | 0.71s/it 209.1k tok/s data 1% | mem 48.8G | ETA 0.5h
+[lr_0.0001] VAL step 2500 | loss 0.00153 (EMA 0.00403) | v-mse given clean half, noise 0.2/0.5/0.8: 0.047/0.017/0.022 (EMA 0.147/0.043/0.048) | 3s
+[lr_0.0001] step 2600/5000 (52.0%) | loss 0.00152 ±0.00005 [0.00141, 0.00163] smooth 0.00152 | v-mse lo/mid/hi noise 0.148/0.018/0.026 | gnorm 0.014 (max 0.021) | lr 1.0e-04 | 0.70s/it 209.8k tok/s data 1% | mem 48.8G | ETA 0.5h
+[lr_0.0001] step 2700/5000 (54.0%) | loss 0.00209 ±0.00085 [0.00142, 0.00641] smooth 0.00209 | v-mse lo/mid/hi noise 0.183/0.025/0.032 | gnorm 0.017 (max 0.137) | lr 1.0e-04 | 0.70s/it 210.1k tok/s data 1% | mem 48.8G | ETA 0.5h
+[lr_0.0001] step 2800/5000 (56.0%) | loss 0.00158 ±0.00007 [0.00142, 0.00177] smooth 0.00162 | v-mse lo/mid/hi noise 0.154/0.019/0.027 | gnorm 0.009 (max 0.017) | lr 1.0e-04 | 0.71s/it 208.8k tok/s data 1% | mem 48.8G | ETA 0.4h
+[lr_0.0001] step 2900/5000 (58.0%) | loss 0.00148 ±0.00004 [0.00136, 0.00158] smooth 0.00150 | v-mse lo/mid/hi noise 0.141/0.017/0.025 | gnorm 0.011 (max 0.020) | lr 1.0e-04 | 0.70s/it 209.2k tok/s data 1% | mem 48.8G | ETA 0.4h
+[lr_0.0001] step 3000/5000 (60.0%) | loss 0.00144 ±0.00004 [0.00133, 0.00157] smooth 0.00144 | v-mse lo/mid/hi noise 0.141/0.017/0.025 | gnorm 0.011 (max 0.024) | lr 1.0e-04 | 0.70s/it 209.4k tok/s data 1% | mem 48.8G | ETA 0.4h
+[lr_0.0001] VAL step 3000 | loss 0.00141 (EMA 0.00338) | v-mse given clean half, noise 0.2/0.5/0.8: 0.043/0.016/0.020 (EMA 0.109/0.039/0.043) | 3s
+[lr_0.0001] step 3100/5000 (62.0%) | loss 0.00143 ±0.00004 [0.00132, 0.00153] smooth 0.00142 | v-mse lo/mid/hi noise 0.139/0.017/0.025 | gnorm 0.011 (max 0.017) | lr 1.0e-04 | 0.73s/it 202.6k tok/s data 1% | mem 48.8G | ETA 0.4h
+[lr_0.0001] step 3200/5000 (64.0%) | loss 0.00138 ±0.00004 [0.00127, 0.00151] smooth 0.00138 | v-mse lo/mid/hi noise 0.137/0.016/0.024 | gnorm 0.010 (max 0.019) | lr 1.0e-04 | 0.71s/it 207.5k tok/s data 1% | mem 48.8G | ETA 0.4h
+[lr_0.0001] step 3300/5000 (66.0%) | loss 0.00135 ±0.00004 [0.00127, 0.00144] smooth 0.00136 | v-mse lo/mid/hi noise 0.135/0.016/0.023 | gnorm 0.010 (max 0.019) | lr 1.0e-04 | 0.70s/it 209.5k tok/s data 1% | mem 48.8G | ETA 0.3h
+[lr_0.0001] step 3400/5000 (68.0%) | loss 0.00133 ±0.00004 [0.00122, 0.00143] smooth 0.00134 | v-mse lo/mid/hi noise 0.132/0.016/0.023 | gnorm 0.009 (max 0.015) | lr 1.0e-04 | 0.70s/it 209.2k tok/s data 1% | mem 48.8G | ETA 0.3h
+[lr_0.0001] step 3500/5000 (70.0%) | loss 0.00130 ±0.00003 [0.00122, 0.00138] smooth 0.00131 | v-mse lo/mid/hi noise 0.131/0.015/0.023 | gnorm 0.009 (max 0.013) | lr 1.0e-04 | 0.70s/it 210.4k tok/s data 1% | mem 48.8G | ETA 0.3h
+[lr_0.0001] VAL step 3500 | loss 0.00127 (EMA 0.00233) | v-mse given clean half, noise 0.2/0.5/0.8: 0.039/0.014/0.018 (EMA 0.080/0.026/0.030) | 3s
+[lr_0.0001] step 3600/5000 (72.0%) | loss 0.00129 ±0.00003 [0.00121, 0.00138] smooth 0.00129 | v-mse lo/mid/hi noise 0.129/0.015/0.022 | gnorm 0.009 (max 0.015) | lr 1.0e-04 | 0.70s/it 210.8k tok/s data 1% | mem 48.8G | ETA 0.3h
+[lr_0.0001] step 3700/5000 (74.0%) | loss 0.00172 ±0.00066 [0.00121, 0.00423] smooth 0.00152 | v-mse lo/mid/hi noise 0.160/0.021/0.027 | gnorm 0.010 (max 0.114) | lr 1.0e-04 | 0.70s/it 211.6k tok/s data 1% | mem 48.8G | ETA 0.3h
+[lr_0.0001] step 3800/5000 (76.0%) | loss 0.00128 ±0.00003 [0.00121, 0.00136] smooth 0.00131 | v-mse lo/mid/hi noise 0.130/0.015/0.022 | gnorm 0.006 (max 0.011) | lr 1.0e-04 | 0.70s/it 212.0k tok/s data 1% | mem 48.8G | ETA 0.2h
+[lr_0.0001] step 3900/5000 (78.0%) | loss 0.00125 ±0.00004 [0.00116, 0.00135] smooth 0.00125 | v-mse lo/mid/hi noise 0.126/0.015/0.022 | gnorm 0.008 (max 0.012) | lr 1.0e-04 | 0.70s/it 209.6k tok/s data 1% | mem 48.8G | ETA 0.2h
+[lr_0.0001] step 4000/5000 (80.0%) | loss 0.00123 ±0.00003 [0.00115, 0.00130] smooth 0.00123 | v-mse lo/mid/hi noise 0.126/0.014/0.021 | gnorm 0.007 (max 0.012) | lr 1.0e-04 | 0.70s/it 209.5k tok/s data 1% | mem 48.8G | ETA 0.2h
+[lr_0.0001] VAL step 4000 | loss 0.00121 (EMA 0.00208) | v-mse given clean half, noise 0.2/0.5/0.8: 0.036/0.013/0.018 (EMA 0.063/0.024/0.028) | 3s
+[lr_0.0001] step 4100/5000 (82.0%) | loss 0.00120 ±0.00003 [0.00114, 0.00127] smooth 0.00121 | v-mse lo/mid/hi noise 0.125/0.014/0.021 | gnorm 0.007 (max 0.011) | lr 1.0e-04 | 0.73s/it 201.6k tok/s data 1% | mem 48.8G | ETA 0.2h
+[lr_0.0001] step 4200/5000 (84.0%) | loss 0.00119 ±0.00003 [0.00113, 0.00129] smooth 0.00119 | v-mse lo/mid/hi noise 0.121/0.014/0.021 | gnorm 0.007 (max 0.012) | lr 1.0e-04 | 0.70s/it 211.5k tok/s data 1% | mem 48.8G | ETA 0.2h
+[lr_0.0001] step 4300/5000 (86.0%) | loss 0.00118 ±0.00003 [0.00111, 0.00126] smooth 0.00117 | v-mse lo/mid/hi noise 0.121/0.014/0.021 | gnorm 0.007 (max 0.012) | lr 1.0e-04 | 0.70s/it 210.1k tok/s data 1% | mem 48.8G | ETA 0.1h
+[lr_0.0001] step 4400/5000 (88.0%) | loss 0.00115 ±0.00003 [0.00108, 0.00123] smooth 0.00116 | v-mse lo/mid/hi noise 0.119/0.013/0.021 | gnorm 0.006 (max 0.011) | lr 1.0e-04 | 0.70s/it 210.7k tok/s data 1% | mem 48.8G | ETA 0.1h
+[lr_0.0001] step 4500/5000 (90.0%) | loss 0.00115 ±0.00003 [0.00108, 0.00123] smooth 0.00115 | v-mse lo/mid/hi noise 0.118/0.013/0.020 | gnorm 0.007 (max 0.011) | lr 1.0e-04 | 0.70s/it 211.8k tok/s data 1% | mem 48.8G | ETA 0.1h
+[lr_0.0001] VAL step 4500 | loss 0.00112 (EMA 0.00167) | v-mse given clean half, noise 0.2/0.5/0.8: 0.033/0.012/0.017 (EMA 0.049/0.019/0.023) | 3s
+[lr_0.0001] step 4600/5000 (92.0%) | loss 0.00112 ±0.00003 [0.00106, 0.00121] smooth 0.00112 | v-mse lo/mid/hi noise 0.118/0.013/0.020 | gnorm 0.007 (max 0.009) | lr 1.0e-04 | 0.71s/it 208.9k tok/s data 1% | mem 48.8G | ETA 0.1h
+[lr_0.0001] step 4700/5000 (94.0%) | loss 0.00112 ±0.00003 [0.00105, 0.00120] smooth 0.00111 | v-mse lo/mid/hi noise 0.115/0.013/0.020 | gnorm 0.007 (max 0.012) | lr 1.0e-04 | 0.70s/it 210.7k tok/s data 1% | mem 48.8G | ETA 0.1h
+[lr_0.0001] step 4800/5000 (96.0%) | loss 0.00110 ±0.00003 [0.00103, 0.00118] smooth 0.00110 | v-mse lo/mid/hi noise 0.115/0.013/0.020 | gnorm 0.006 (max 0.010) | lr 1.0e-04 | 0.70s/it 211.1k tok/s data 1% | mem 48.8G | ETA 0.0h
+[lr_0.0001] step 4900/5000 (98.0%) | loss 0.00108 ±0.00003 [0.00101, 0.00116] smooth 0.00109 | v-mse lo/mid/hi noise 0.114/0.013/0.019 | gnorm 0.006 (max 0.011) | lr 1.0e-04 | 0.70s/it 210.6k tok/s data 1% | mem 48.8G | ETA 0.0h
+[lr_0.0001] step 5000/5000 (100.0%) | loss 0.00107 ±0.00003 [0.00100, 0.00114] smooth 0.00107 | v-mse lo/mid/hi noise 0.114/0.012/0.019 | gnorm 0.006 (max 0.009) | lr 1.0e-04 | 0.71s/it 208.1k tok/s data 2% | mem 48.8G | ETA 0.0h
+[lr_0.0001] VAL step 5000 | loss 0.00106 (EMA 0.00131) | v-mse given clean half, noise 0.2/0.5/0.8: 0.032/0.012/0.016 (EMA 0.039/0.015/0.020) | 3s
+{"step": 5000, "event": "done"}
+[train] done: /home/ubuntu/runs/baseline/lr_0.0001
+===== lr_0.0001: test loss on 256 held-out clips =====
+===== lr_0.0001: generate 64 clips (8 context -> 24 frames) =====
+/usr/local/lib/python3.12/dist-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/usr/local/lib/python3.12/dist-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+{"ckpt": "/home/ubuntu/runs/baseline/lr_0.0001/last.pt", "step": 5000, "run": "lr_0.0001", "pattern": "FXFXFXFXFXFX", "register_memory": "window", "clips": 64, "context": 8, "new": 24, "steps": 50, "guidance": 1.0, "ema": true, "batch": 32, "device": "cuda", "gpu": "NVIDIA A100-SXM4-80GB", "sec_per_frame_per_batch": 4.018131837248802, "gflops_per_frame_step": 3.50650368, "psnr_mean": 16.9215, "psnr_sem": 0.1836, "ssim_mean": 0.4557, "ssim_sem": 0.0059, "lpips_mean": 0.3468, "lpips_sem": 0.0075}
+[eval] -> /home/ubuntu/runs/baseline/lr_0.0001/eval/step0005000.json
+
+===== lr_0.0002: train 5000 steps =====
+[train] lr_0.0002: 32.76M params, pattern FXFXFXFXFXFX, device cuda, bf16 True, GFLOPs/frame 3.51
+[lr_0.0002] step 1/5000 (0.0%) | loss 0.04201 ±0.00000 [0.04201, 0.04201] smooth 0.04201 | v-mse lo/mid/hi noise 0.941/0.646/0.341 | gnorm 0.023 (max 0.023) | lr 2.0e-07 | 1.83s/it 80.4k tok/s data 59% | mem 48.5G | ETA 2.5h
+[lr_0.0002] step 100/5000 (2.0%) | loss 0.04039 ±0.00251 [0.03493, 0.04487] smooth 0.03951 | v-mse lo/mid/hi noise 0.937/0.610/0.317 | gnorm 0.021 (max 0.025) | lr 2.0e-05 | 0.70s/it 210.5k tok/s data 1% | mem 48.8G | ETA 1.0h
+[lr_0.0002] step 200/5000 (4.0%) | loss 0.03437 ±0.00165 [0.03078, 0.03858] smooth 0.03433 | v-mse lo/mid/hi noise 0.957/0.529/0.193 | gnorm 0.007 (max 0.008) | lr 4.0e-05 | 0.70s/it 209.4k tok/s data 1% | mem 48.8G | ETA 0.9h
+[lr_0.0002] step 300/5000 (6.0%) | loss 0.01957 ±0.00741 [0.00838, 0.03140] smooth 0.01807 | v-mse lo/mid/hi noise 0.678/0.288/0.140 | gnorm 0.018 (max 0.068) | lr 6.0e-05 | 0.70s/it 210.5k tok/s data 1% | mem 48.8G | ETA 0.9h
+[lr_0.0002] step 400/5000 (8.0%) | loss 0.00576 ±0.00089 [0.00461, 0.00832] smooth 0.00704 | v-mse lo/mid/hi noise 0.323/0.071/0.093 | gnorm 0.046 (max 0.091) | lr 8.0e-05 | 0.70s/it 211.2k tok/s data 1% | mem 48.8G | ETA 0.9h
+[lr_0.0002] step 500/5000 (10.0%) | loss 0.00428 ±0.00033 [0.00361, 0.00518] smooth 0.00450 | v-mse lo/mid/hi noise 0.266/0.053/0.073 | gnorm 0.043 (max 0.099) | lr 1.0e-04 | 0.70s/it 209.5k tok/s data 1% | mem 48.8G | ETA 0.9h
+[lr_0.0002] VAL step 500 | loss 0.00375 (EMA 0.03694) | v-mse given clean half, noise 0.2/0.5/0.8: 0.112/0.045/0.048 (EMA 0.878/0.562/0.305) | 3s
+[lr_0.0002] step 600/5000 (12.0%) | loss 0.00347 ±0.00027 [0.00293, 0.00403] smooth 0.00350 | v-mse lo/mid/hi noise 0.248/0.042/0.058 | gnorm 0.042 (max 0.103) | lr 1.2e-04 | 0.70s/it 211.1k tok/s data 1% | mem 48.8G | ETA 0.9h
+[lr_0.0002] step 700/5000 (14.0%) | loss 0.00293 ±0.00026 [0.00254, 0.00404] smooth 0.00293 | v-mse lo/mid/hi noise 0.231/0.036/0.050 | gnorm 0.034 (max 0.109) | lr 1.4e-04 | 0.70s/it 210.1k tok/s data 1% | mem 48.8G | ETA 0.8h
+[lr_0.0002] step 800/5000 (16.0%) | loss 0.00253 ±0.00012 [0.00229, 0.00283] smooth 0.00255 | v-mse lo/mid/hi noise 0.211/0.030/0.043 | gnorm 0.028 (max 0.051) | lr 1.6e-04 | 0.70s/it 209.9k tok/s data 1% | mem 48.8G | ETA 0.8h
+[lr_0.0002] step 900/5000 (18.0%) | loss 0.00233 ±0.00013 [0.00212, 0.00276] smooth 0.00232 | v-mse lo/mid/hi noise 0.199/0.028/0.040 | gnorm 0.025 (max 0.059) | lr 1.8e-04 | 0.70s/it 210.0k tok/s data 1% | mem 48.8G | ETA 0.8h
+[lr_0.0002] step 1000/5000 (20.0%) | loss 0.00215 ±0.00009 [0.00197, 0.00242] smooth 0.00215 | v-mse lo/mid/hi noise 0.190/0.026/0.037 | gnorm 0.022 (max 0.048) | lr 2.0e-04 | 0.70s/it 210.1k tok/s data 1% | mem 48.8G | ETA 0.8h
+[lr_0.0002] VAL step 1000 | loss 0.00225 (EMA 0.02538) | v-mse given clean half, noise 0.2/0.5/0.8: 0.068/0.026/0.034 (EMA 0.728/0.380/0.174) | 3s
+[lr_0.0002] step 1100/5000 (22.0%) | loss 0.00201 ±0.00012 [0.00180, 0.00253] smooth 0.00200 | v-mse lo/mid/hi noise 0.181/0.024/0.034 | gnorm 0.018 (max 0.061) | lr 2.0e-04 | 0.71s/it 206.5k tok/s data 1% | mem 48.8G | ETA 0.8h
+[lr_0.0002] step 1200/5000 (24.0%) | loss 0.00229 ±0.00073 [0.00175, 0.00571] smooth 0.00225 | v-mse lo/mid/hi noise 0.196/0.027/0.037 | gnorm 0.016 (max 0.082) | lr 2.0e-04 | 0.70s/it 209.6k tok/s data 1% | mem 48.8G | ETA 0.7h
+[lr_0.0002] step 1300/5000 (26.0%) | loss 0.00181 ±0.00007 [0.00167, 0.00200] smooth 0.00185 | v-mse lo/mid/hi noise 0.167/0.021/0.031 | gnorm 0.011 (max 0.029) | lr 2.0e-04 | 0.70s/it 210.5k tok/s data 1% | mem 48.8G | ETA 0.7h
+[lr_0.0002] step 1400/5000 (28.0%) | loss 0.00171 ±0.00005 [0.00160, 0.00185] smooth 0.00173 | v-mse lo/mid/hi noise 0.158/0.020/0.029 | gnorm 0.012 (max 0.025) | lr 2.0e-04 | 0.70s/it 209.6k tok/s data 1% | mem 48.8G | ETA 0.7h
+[lr_0.0002] step 1500/5000 (30.0%) | loss 0.00163 ±0.00005 [0.00152, 0.00174] smooth 0.00164 | v-mse lo/mid/hi noise 0.154/0.019/0.028 | gnorm 0.011 (max 0.022) | lr 2.0e-04 | 0.70s/it 210.3k tok/s data 1% | mem 48.8G | ETA 0.7h
+[lr_0.0002] VAL step 1500 | loss 0.00159 (EMA 0.01223) | v-mse given clean half, noise 0.2/0.5/0.8: 0.049/0.018/0.023 (EMA 0.423/0.171/0.087) | 3s
+[lr_0.0002] step 1600/5000 (32.0%) | loss 0.00156 ±0.00005 [0.00144, 0.00171] smooth 0.00156 | v-mse lo/mid/hi noise 0.150/0.018/0.026 | gnorm 0.010 (max 0.017) | lr 2.0e-04 | 0.70s/it 209.2k tok/s data 1% | mem 48.8G | ETA 0.7h
+[lr_0.0002] step 1700/5000 (34.0%) | loss 0.00150 ±0.00004 [0.00141, 0.00162] smooth 0.00150 | v-mse lo/mid/hi noise 0.145/0.018/0.025 | gnorm 0.010 (max 0.019) | lr 2.0e-04 | 0.70s/it 209.8k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0002] step 1800/5000 (36.0%) | loss 0.00145 ±0.00004 [0.00135, 0.00155] smooth 0.00145 | v-mse lo/mid/hi noise 0.139/0.017/0.024 | gnorm 0.009 (max 0.015) | lr 2.0e-04 | 0.70s/it 209.4k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0002] step 1900/5000 (38.0%) | loss 0.00139 ±0.00004 [0.00130, 0.00152] smooth 0.00139 | v-mse lo/mid/hi noise 0.136/0.016/0.024 | gnorm 0.009 (max 0.016) | lr 2.0e-04 | 0.70s/it 209.2k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0002] step 2000/5000 (40.0%) | loss 0.00135 ±0.00004 [0.00127, 0.00145] smooth 0.00135 | v-mse lo/mid/hi noise 0.131/0.016/0.023 | gnorm 0.009 (max 0.015) | lr 2.0e-04 | 0.70s/it 209.3k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0002] VAL step 2000 | loss 0.00132 (EMA 0.00533) | v-mse given clean half, noise 0.2/0.5/0.8: 0.040/0.015/0.019 (EMA 0.202/0.060/0.062) | 3s
+[lr_0.0002] step 2100/5000 (42.0%) | loss 0.00148 ±0.00061 [0.00125, 0.00457] smooth 0.00162 | v-mse lo/mid/hi noise 0.140/0.017/0.024 | gnorm 0.010 (max 0.052) | lr 2.0e-04 | 0.73s/it 203.2k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0002] step 2200/5000 (44.0%) | loss 0.00161 ±0.00042 [0.00125, 0.00308] smooth 0.00147 | v-mse lo/mid/hi noise 0.153/0.019/0.025 | gnorm 0.005 (max 0.021) | lr 2.0e-04 | 0.70s/it 209.6k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0002] step 2300/5000 (46.0%) | loss 0.00128 ±0.00004 [0.00117, 0.00139] smooth 0.00130 | v-mse lo/mid/hi noise 0.126/0.015/0.022 | gnorm 0.006 (max 0.011) | lr 2.0e-04 | 0.71s/it 208.3k tok/s data 1% | mem 48.8G | ETA 0.5h
+[lr_0.0002] step 2400/5000 (48.0%) | loss 0.00124 ±0.00004 [0.00116, 0.00134] smooth 0.00124 | v-mse lo/mid/hi noise 0.125/0.015/0.021 | gnorm 0.006 (max 0.011) | lr 2.0e-04 | 0.70s/it 210.9k tok/s data 1% | mem 48.8G | ETA 0.5h
+[lr_0.0002] step 2500/5000 (50.0%) | loss 0.00121 ±0.00004 [0.00113, 0.00132] smooth 0.00120 | v-mse lo/mid/hi noise 0.120/0.014/0.021 | gnorm 0.006 (max 0.015) | lr 2.0e-04 | 0.70s/it 210.8k tok/s data 1% | mem 48.8G | ETA 0.5h
+[lr_0.0002] VAL step 2500 | loss 0.00119 (EMA 0.00300) | v-mse given clean half, noise 0.2/0.5/0.8: 0.034/0.013/0.020 (EMA 0.102/0.032/0.043) | 3s
+[lr_0.0002] step 2600/5000 (52.0%) | loss 0.00140 ±0.00035 [0.00111, 0.00282] smooth 0.00127 | v-mse lo/mid/hi noise 0.138/0.017/0.023 | gnorm 0.006 (max 0.047) | lr 2.0e-04 | 0.70s/it 210.4k tok/s data 1% | mem 48.8G | ETA 0.5h
+[lr_0.0002] step 2700/5000 (54.0%) | loss 0.00116 ±0.00004 [0.00107, 0.00127] smooth 0.00117 | v-mse lo/mid/hi noise 0.118/0.014/0.020 | gnorm 0.005 (max 0.010) | lr 2.0e-04 | 0.70s/it 210.9k tok/s data 1% | mem 48.8G | ETA 0.5h
+[lr_0.0002] step 2800/5000 (56.0%) | loss 0.00113 ±0.00003 [0.00103, 0.00121] smooth 0.00113 | v-mse lo/mid/hi noise 0.118/0.013/0.020 | gnorm 0.006 (max 0.012) | lr 2.0e-04 | 0.71s/it 207.8k tok/s data 2% | mem 48.8G | ETA 0.4h
+[lr_0.0002] step 2900/5000 (58.0%) | loss 0.00110 ±0.00003 [0.00101, 0.00118] smooth 0.00110 | v-mse lo/mid/hi noise 0.110/0.013/0.020 | gnorm 0.005 (max 0.012) | lr 2.0e-04 | 0.70s/it 211.1k tok/s data 1% | mem 48.8G | ETA 0.4h
+[lr_0.0002] step 3000/5000 (60.0%) | loss 0.00107 ±0.00003 [0.00097, 0.00116] smooth 0.00107 | v-mse lo/mid/hi noise 0.111/0.012/0.019 | gnorm 0.005 (max 0.009) | lr 2.0e-04 | 0.70s/it 211.3k tok/s data 1% | mem 48.8G | ETA 0.4h
+[lr_0.0002] VAL step 3000 | loss 0.00105 (EMA 0.00193) | v-mse given clean half, noise 0.2/0.5/0.8: 0.030/0.012/0.016 (EMA 0.060/0.021/0.030) | 3s
+[lr_0.0002] step 3100/5000 (62.0%) | loss 0.00105 ±0.00003 [0.00096, 0.00113] smooth 0.00104 | v-mse lo/mid/hi noise 0.109/0.012/0.019 | gnorm 0.005 (max 0.010) | lr 2.0e-04 | 0.73s/it 203.1k tok/s data 1% | mem 48.8G | ETA 0.4h
+[lr_0.0002] step 3200/5000 (64.0%) | loss 0.00102 ±0.00003 [0.00093, 0.00113] smooth 0.00102 | v-mse lo/mid/hi noise 0.108/0.012/0.019 | gnorm 0.005 (max 0.011) | lr 2.0e-04 | 0.70s/it 209.7k tok/s data 1% | mem 48.8G | ETA 0.4h
+[lr_0.0002] step 3300/5000 (66.0%) | loss 0.00100 ±0.00003 [0.00094, 0.00110] smooth 0.00100 | v-mse lo/mid/hi noise 0.106/0.012/0.018 | gnorm 0.005 (max 0.013) | lr 2.0e-04 | 0.70s/it 210.0k tok/s data 1% | mem 48.8G | ETA 0.3h
+[lr_0.0002] step 3400/5000 (68.0%) | loss 0.00099 ±0.00003 [0.00090, 0.00107] smooth 0.00099 | v-mse lo/mid/hi noise 0.104/0.011/0.018 | gnorm 0.005 (max 0.009) | lr 2.0e-04 | 0.70s/it 210.9k tok/s data 1% | mem 48.8G | ETA 0.3h
+[lr_0.0002] step 3500/5000 (70.0%) | loss 0.00096 ±0.00003 [0.00088, 0.00102] smooth 0.00096 | v-mse lo/mid/hi noise 0.103/0.011/0.018 | gnorm 0.004 (max 0.007) | lr 2.0e-04 | 0.70s/it 210.9k tok/s data 1% | mem 48.8G | ETA 0.3h
+[lr_0.0002] VAL step 3500 | loss 0.00095 (EMA 0.00147) | v-mse given clean half, noise 0.2/0.5/0.8: 0.027/0.010/0.015 (EMA 0.043/0.017/0.023) | 3s
+[lr_0.0002] step 3600/5000 (72.0%) | loss 0.00095 ±0.00003 [0.00089, 0.00101] smooth 0.00095 | v-mse lo/mid/hi noise 0.101/0.011/0.017 | gnorm 0.005 (max 0.009) | lr 2.0e-04 | 0.70s/it 210.4k tok/s data 1% | mem 48.8G | ETA 0.3h
+[lr_0.0002] step 3700/5000 (74.0%) | loss 0.00094 ±0.00003 [0.00088, 0.00100] smooth 0.00094 | v-mse lo/mid/hi noise 0.101/0.011/0.018 | gnorm 0.004 (max 0.009) | lr 2.0e-04 | 0.70s/it 210.5k tok/s data 1% | mem 48.8G | ETA 0.3h
+[lr_0.0002] step 3800/5000 (76.0%) | loss 0.00092 ±0.00002 [0.00087, 0.00097] smooth 0.00092 | v-mse lo/mid/hi noise 0.101/0.011/0.017 | gnorm 0.004 (max 0.009) | lr 2.0e-04 | 0.70s/it 210.7k tok/s data 1% | mem 48.8G | ETA 0.2h
+[lr_0.0002] step 3900/5000 (78.0%) | loss 0.00090 ±0.00003 [0.00084, 0.00098] smooth 0.00090 | v-mse lo/mid/hi noise 0.097/0.010/0.017 | gnorm 0.004 (max 0.007) | lr 2.0e-04 | 0.70s/it 211.7k tok/s data 1% | mem 48.8G | ETA 0.2h
+[lr_0.0002] step 4000/5000 (80.0%) | loss 0.00089 ±0.00003 [0.00084, 0.00096] smooth 0.00089 | v-mse lo/mid/hi noise 0.098/0.010/0.017 | gnorm 0.004 (max 0.007) | lr 2.0e-04 | 0.70s/it 211.8k tok/s data 1% | mem 48.8G | ETA 0.2h
+[lr_0.0002] VAL step 4000 | loss 0.00089 (EMA 0.00120) | v-mse given clean half, noise 0.2/0.5/0.8: 0.025/0.010/0.014 (EMA 0.035/0.013/0.019) | 3s
+[lr_0.0002] step 4100/5000 (82.0%) | loss 0.00088 ±0.00002 [0.00082, 0.00092] smooth 0.00088 | v-mse lo/mid/hi noise 0.098/0.010/0.017 | gnorm 0.004 (max 0.008) | lr 2.0e-04 | 0.73s/it 203.0k tok/s data 1% | mem 48.8G | ETA 0.2h
+[lr_0.0002] step 4200/5000 (84.0%) | loss 0.00087 ±0.00002 [0.00082, 0.00093] smooth 0.00087 | v-mse lo/mid/hi noise 0.095/0.010/0.017 | gnorm 0.004 (max 0.006) | lr 2.0e-04 | 0.70s/it 210.2k tok/s data 1% | mem 48.8G | ETA 0.2h
+[lr_0.0002] step 4300/5000 (86.0%) | loss 0.00085 ±0.00003 [0.00081, 0.00093] smooth 0.00085 | v-mse lo/mid/hi noise 0.094/0.010/0.017 | gnorm 0.004 (max 0.007) | lr 2.0e-04 | 0.70s/it 209.3k tok/s data 1% | mem 48.8G | ETA 0.1h
+[lr_0.0002] step 4400/5000 (88.0%) | loss 0.00085 ±0.00002 [0.00080, 0.00090] smooth 0.00085 | v-mse lo/mid/hi noise 0.093/0.010/0.016 | gnorm 0.004 (max 0.006) | lr 2.0e-04 | 0.70s/it 210.7k tok/s data 1% | mem 48.8G | ETA 0.1h
+[lr_0.0002] step 4500/5000 (90.0%) | loss 0.00084 ±0.00002 [0.00078, 0.00090] smooth 0.00084 | v-mse lo/mid/hi noise 0.092/0.010/0.016 | gnorm 0.004 (max 0.006) | lr 2.0e-04 | 0.70s/it 211.2k tok/s data 1% | mem 48.8G | ETA 0.1h
+[lr_0.0002] VAL step 4500 | loss 0.00082 (EMA 0.00103) | v-mse given clean half, noise 0.2/0.5/0.8: 0.023/0.009/0.014 (EMA 0.029/0.011/0.017) | 3s
+[lr_0.0002] step 4600/5000 (92.0%) | loss 0.00082 ±0.00002 [0.00077, 0.00089] smooth 0.00082 | v-mse lo/mid/hi noise 0.092/0.009/0.016 | gnorm 0.004 (max 0.006) | lr 2.0e-04 | 0.70s/it 209.6k tok/s data 1% | mem 48.8G | ETA 0.1h
+[lr_0.0002] step 4700/5000 (94.0%) | loss 0.00082 ±0.00002 [0.00077, 0.00087] smooth 0.00082 | v-mse lo/mid/hi noise 0.091/0.009/0.016 | gnorm 0.004 (max 0.006) | lr 2.0e-04 | 0.70s/it 210.9k tok/s data 1% | mem 48.8G | ETA 0.1h
+[lr_0.0002] step 4800/5000 (96.0%) | loss 0.00081 ±0.00002 [0.00075, 0.00087] smooth 0.00081 | v-mse lo/mid/hi noise 0.090/0.009/0.016 | gnorm 0.004 (max 0.006) | lr 2.0e-04 | 0.71s/it 209.0k tok/s data 1% | mem 48.8G | ETA 0.0h
+[lr_0.0002] step 4900/5000 (98.0%) | loss 0.00080 ±0.00003 [0.00074, 0.00085] smooth 0.00080 | v-mse lo/mid/hi noise 0.089/0.009/0.016 | gnorm 0.003 (max 0.006) | lr 2.0e-04 | 0.70s/it 211.0k tok/s data 1% | mem 48.8G | ETA 0.0h
+[lr_0.0002] step 5000/5000 (100.0%) | loss 0.00079 ±0.00002 [0.00074, 0.00085] smooth 0.00079 | v-mse lo/mid/hi noise 0.090/0.009/0.016 | gnorm 0.003 (max 0.006) | lr 2.0e-04 | 0.70s/it 210.3k tok/s data 1% | mem 48.8G | ETA 0.0h
+[lr_0.0002] VAL step 5000 | loss 0.00078 (EMA 0.00091) | v-mse given clean half, noise 0.2/0.5/0.8: 0.021/0.008/0.014 (EMA 0.026/0.010/0.015) | 3s
+{"step": 5000, "event": "done"}
+[train] done: /home/ubuntu/runs/baseline/lr_0.0002
+===== lr_0.0002: test loss on 256 held-out clips =====
+===== lr_0.0002: generate 64 clips (8 context -> 24 frames) =====
+/usr/local/lib/python3.12/dist-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/usr/local/lib/python3.12/dist-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+{"ckpt": "/home/ubuntu/runs/baseline/lr_0.0002/last.pt", "step": 5000, "run": "lr_0.0002", "pattern": "FXFXFXFXFXFX", "register_memory": "window", "clips": 64, "context": 8, "new": 24, "steps": 50, "guidance": 1.0, "ema": true, "batch": 32, "device": "cuda", "gpu": "NVIDIA A100-SXM4-80GB", "sec_per_frame_per_batch": 4.018065333366394, "gflops_per_frame_step": 3.50650368, "psnr_mean": 17.4863, "psnr_sem": 0.2037, "ssim_mean": 0.516, "ssim_sem": 0.0071, "lpips_mean": 0.3166, "lpips_sem": 0.0078}
+[eval] -> /home/ubuntu/runs/baseline/lr_0.0002/eval/step0005000.json
+
+===== lr_0.0003: train 5000 steps =====
+[train] lr_0.0003: 32.76M params, pattern FXFXFXFXFXFX, device cuda, bf16 True, GFLOPs/frame 3.51
+[lr_0.0003] step 1/5000 (0.0%) | loss 0.04201 ±0.00000 [0.04201, 0.04201] smooth 0.04201 | v-mse lo/mid/hi noise 0.941/0.646/0.341 | gnorm 0.023 (max 0.023) | lr 3.0e-07 | 1.31s/it 112.3k tok/s data 42% | mem 48.5G | ETA 1.8h
+[lr_0.0003] step 100/5000 (2.0%) | loss 0.03959 ±0.00290 [0.03435, 0.04477] smooth 0.03864 | v-mse lo/mid/hi noise 0.945/0.600/0.297 | gnorm 0.019 (max 0.025) | lr 3.0e-05 | 0.70s/it 209.8k tok/s data 1% | mem 48.8G | ETA 1.0h
+[lr_0.0003] step 200/5000 (4.0%) | loss 0.03190 ±0.00354 [0.02314, 0.03821] smooth 0.03110 | v-mse lo/mid/hi noise 0.915/0.491/0.175 | gnorm 0.008 (max 0.012) | lr 6.0e-05 | 0.70s/it 210.6k tok/s data 1% | mem 48.8G | ETA 0.9h
+[lr_0.0003] step 300/5000 (6.0%) | loss 0.01063 ±0.00519 [0.00529, 0.02266] smooth 0.01123 | v-mse lo/mid/hi noise 0.470/0.141/0.124 | gnorm 0.031 (max 0.082) | lr 9.0e-05 | 0.70s/it 210.4k tok/s data 1% | mem 48.8G | ETA 0.9h
+[lr_0.0003] step 400/5000 (8.0%) | loss 0.00458 ±0.00044 [0.00382, 0.00561] smooth 0.00527 | v-mse lo/mid/hi noise 0.273/0.057/0.078 | gnorm 0.035 (max 0.072) | lr 1.2e-04 | 0.70s/it 211.0k tok/s data 1% | mem 48.8G | ETA 0.9h
+[lr_0.0003] step 500/5000 (10.0%) | loss 0.00341 ±0.00029 [0.00280, 0.00398] smooth 0.00353 | v-mse lo/mid/hi noise 0.242/0.042/0.059 | gnorm 0.034 (max 0.067) | lr 1.5e-04 | 0.71s/it 208.4k tok/s data 1% | mem 48.8G | ETA 0.9h
+[lr_0.0003] VAL step 500 | loss 0.00301 (EMA 0.03641) | v-mse given clean half, noise 0.2/0.5/0.8: 0.096/0.036/0.038 (EMA 0.871/0.554/0.300) | 3s
+[lr_0.0003] step 600/5000 (12.0%) | loss 0.00272 ±0.00016 [0.00240, 0.00316] smooth 0.00277 | v-mse lo/mid/hi noise 0.219/0.033/0.047 | gnorm 0.029 (max 0.056) | lr 1.8e-04 | 0.70s/it 209.9k tok/s data 1% | mem 48.8G | ETA 0.9h
+[lr_0.0003] step 700/5000 (14.0%) | loss 0.00241 ±0.00017 [0.00216, 0.00299] smooth 0.00241 | v-mse lo/mid/hi noise 0.205/0.029/0.041 | gnorm 0.024 (max 0.062) | lr 2.1e-04 | 0.70s/it 209.2k tok/s data 1% | mem 48.8G | ETA 0.8h
+[lr_0.0003] step 800/5000 (16.0%) | loss 0.00216 ±0.00010 [0.00195, 0.00243] smooth 0.00216 | v-mse lo/mid/hi noise 0.190/0.026/0.037 | gnorm 0.021 (max 0.041) | lr 2.4e-04 | 0.70s/it 210.2k tok/s data 1% | mem 48.8G | ETA 0.8h
+[lr_0.0003] step 900/5000 (18.0%) | loss 0.00204 ±0.00012 [0.00183, 0.00237] smooth 0.00202 | v-mse lo/mid/hi noise 0.182/0.024/0.034 | gnorm 0.018 (max 0.046) | lr 2.7e-04 | 0.70s/it 211.6k tok/s data 1% | mem 48.8G | ETA 0.8h
+[lr_0.0003] step 1000/5000 (20.0%) | loss 0.00188 ±0.00011 [0.00169, 0.00231] smooth 0.00187 | v-mse lo/mid/hi noise 0.172/0.022/0.032 | gnorm 0.015 (max 0.043) | lr 3.0e-04 | 0.71s/it 208.4k tok/s data 2% | mem 48.8G | ETA 0.8h
+[lr_0.0003] VAL step 1000 | loss 0.00193 (EMA 0.02436) | v-mse given clean half, noise 0.2/0.5/0.8: 0.061/0.022/0.027 (EMA 0.694/0.364/0.173) | 3s
+[lr_0.0003] step 1100/5000 (22.0%) | loss 0.00312 ±0.00172 [0.00165, 0.00886] smooth 0.00321 | v-mse lo/mid/hi noise 0.229/0.038/0.045 | gnorm 0.017 (max 0.116) | lr 3.0e-04 | 0.71s/it 206.7k tok/s data 1% | mem 48.8G | ETA 0.8h
+[lr_0.0003] step 1200/5000 (24.0%) | loss 0.00200 ±0.00023 [0.00168, 0.00261] smooth 0.00207 | v-mse lo/mid/hi noise 0.173/0.024/0.033 | gnorm 0.006 (max 0.019) | lr 3.0e-04 | 0.70s/it 210.0k tok/s data 1% | mem 48.8G | ETA 0.7h
+[lr_0.0003] step 1300/5000 (26.0%) | loss 0.00167 ±0.00006 [0.00152, 0.00183] smooth 0.00170 | v-mse lo/mid/hi noise 0.156/0.020/0.028 | gnorm 0.008 (max 0.016) | lr 3.0e-04 | 0.70s/it 209.3k tok/s data 1% | mem 48.8G | ETA 0.7h
+[lr_0.0003] step 1400/5000 (28.0%) | loss 0.00155 ±0.00005 [0.00144, 0.00168] smooth 0.00156 | v-mse lo/mid/hi noise 0.147/0.018/0.026 | gnorm 0.008 (max 0.018) | lr 3.0e-04 | 0.71s/it 207.5k tok/s data 1% | mem 48.8G | ETA 0.7h
+[lr_0.0003] step 1500/5000 (30.0%) | loss 0.00147 ±0.00006 [0.00136, 0.00172] smooth 0.00147 | v-mse lo/mid/hi noise 0.143/0.017/0.025 | gnorm 0.007 (max 0.023) | lr 3.0e-04 | 0.70s/it 211.1k tok/s data 1% | mem 48.8G | ETA 0.7h
+[lr_0.0003] VAL step 1500 | loss 0.00142 (EMA 0.01125) | v-mse given clean half, noise 0.2/0.5/0.8: 0.043/0.016/0.020 (EMA 0.375/0.152/0.107) | 3s
+[lr_0.0003] step 1600/5000 (32.0%) | loss 0.00139 ±0.00004 [0.00127, 0.00152] smooth 0.00139 | v-mse lo/mid/hi noise 0.138/0.016/0.023 | gnorm 0.007 (max 0.011) | lr 3.0e-04 | 0.70s/it 211.9k tok/s data 1% | mem 48.8G | ETA 0.7h
+[lr_0.0003] step 1700/5000 (34.0%) | loss 0.00133 ±0.00004 [0.00124, 0.00143] smooth 0.00133 | v-mse lo/mid/hi noise 0.133/0.016/0.023 | gnorm 0.007 (max 0.012) | lr 3.0e-04 | 0.70s/it 209.8k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0003] step 1800/5000 (36.0%) | loss 0.00128 ±0.00004 [0.00118, 0.00137] smooth 0.00128 | v-mse lo/mid/hi noise 0.127/0.015/0.022 | gnorm 0.006 (max 0.011) | lr 3.0e-04 | 0.70s/it 211.3k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0003] step 1900/5000 (38.0%) | loss 0.00133 ±0.00054 [0.00113, 0.00453] smooth 0.00144 | v-mse lo/mid/hi noise 0.130/0.016/0.022 | gnorm 0.007 (max 0.041) | lr 3.0e-04 | 0.70s/it 210.1k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0003] step 2000/5000 (40.0%) | loss 0.00166 ±0.00059 [0.00121, 0.00353] smooth 0.00144 | v-mse lo/mid/hi noise 0.154/0.020/0.025 | gnorm 0.005 (max 0.021) | lr 3.0e-04 | 0.70s/it 209.9k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0003] VAL step 2000 | loss 0.00123 (EMA 0.00522) | v-mse given clean half, noise 0.2/0.5/0.8: 0.037/0.014/0.019 (EMA 0.182/0.059/0.078) | 3s
+[lr_0.0003] step 2100/5000 (42.0%) | loss 0.00120 ±0.00004 [0.00108, 0.00128] smooth 0.00123 | v-mse lo/mid/hi noise 0.121/0.014/0.021 | gnorm 0.004 (max 0.008) | lr 3.0e-04 | 0.73s/it 203.2k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0003] step 2200/5000 (44.0%) | loss 0.00115 ±0.00004 [0.00106, 0.00123] smooth 0.00115 | v-mse lo/mid/hi noise 0.117/0.013/0.020 | gnorm 0.005 (max 0.009) | lr 3.0e-04 | 0.70s/it 209.7k tok/s data 1% | mem 48.8G | ETA 0.6h
+[lr_0.0003] step 2300/5000 (46.0%) | loss 0.00110 ±0.00004 [0.00103, 0.00118] smooth 0.00111 | v-mse lo/mid/hi noise 0.114/0.013/0.020 | gnorm 0.004 (max 0.010) | lr 3.0e-04 | 0.71s/it 208.5k tok/s data 2% | mem 48.8G | ETA 0.5h
+[lr_0.0003] step 2400/5000 (48.0%) | loss 0.00107 ±0.00003 [0.00100, 0.00115] smooth 0.00107 | v-mse lo/mid/hi noise 0.112/0.012/0.019 | gnorm 0.004 (max 0.009) | lr 3.0e-04 | 0.70s/it 209.6k tok/s data 1% | mem 48.8G | ETA 0.5h
+[lr_0.0003] step 2500/5000 (50.0%) | loss 0.00104 ±0.00003 [0.00098, 0.00112] smooth 0.00104 | v-mse lo/mid/hi noise 0.107/0.012/0.019 | gnorm 0.004 (max 0.007) | lr 3.0e-04 | 0.71s/it 209.1k tok/s data 1% | mem 48.8G | ETA 0.5h
+[lr_0.0003] VAL step 2500 | loss 0.00100 (EMA 0.00315) | v-mse given clean half, noise 0.2/0.5/0.8: 0.029/0.011/0.016 (EMA 0.102/0.035/0.054) | 3s
+[lr_0.0003] step 2600/5000 (52.0%) | loss 0.00105 ±0.00008 [0.00095, 0.00144] smooth 0.00106 | v-mse lo/mid/hi noise 0.111/0.012/0.019 | gnorm 0.004 (max 0.020) | lr 3.0e-04 | 0.70s/it 209.5k tok/s data 1% | mem 48.8G | ETA 0.5h
+[lr_0.0003] step 2700/5000 (54.0%) | loss 0.00099 ±0.00004 [0.00092, 0.00111] smooth 0.00099 | v-mse lo/mid/hi noise 0.106/0.011/0.018 | gnorm 0.003 (max 0.006) | lr 3.0e-04 | 0.70s/it 209.2k tok/s data 1% | mem 48.8G | ETA 0.5h
+[lr_0.0003] step 2800/5000 (56.0%) | loss 0.00096 ±0.00003 [0.00088, 0.00103] smooth 0.00096 | v-mse lo/mid/hi noise 0.105/0.011/0.018 | gnorm 0.004 (max 0.007) | lr 3.0e-04 | 0.71s/it 208.5k tok/s data 2% | mem 48.8G | ETA 0.4h
+[lr_0.0003] step 2900/5000 (58.0%) | loss 0.00093 ±0.00003 [0.00084, 0.00100] smooth 0.00094 | v-mse lo/mid/hi noise 0.098/0.011/0.017 | gnorm 0.004 (max 0.007) | lr 3.0e-04 | 0.71s/it 206.3k tok/s data 1% | mem 48.8G | ETA 0.4h
+[lr_0.0003] step 3000/5000 (60.0%) | loss 0.00091 ±0.00003 [0.00082, 0.00099] smooth 0.00091 | v-mse lo/mid/hi noise 0.098/0.010/0.017 | gnorm 0.003 (max 0.006) | lr 3.0e-04 | 0.71s/it 208.9k tok/s data 1% | mem 48.8G | ETA 0.4h
+[lr_0.0003] VAL step 3000 | loss 0.00088 (EMA 0.00201) | v-mse given clean half, noise 0.2/0.5/0.8: 0.025/0.010/0.014 (EMA 0.062/0.023/0.036) | 3s
+[lr_0.0003] step 3100/5000 (62.0%) | loss 0.00100 ±0.00019 [0.00083, 0.00216] smooth 0.00097 | v-mse lo/mid/hi noise 0.109/0.011/0.018 | gnorm 0.004 (max 0.024) | lr 3.0e-04 | 0.73s/it 202.8k tok/s data 1% | mem 48.8G | ETA 0.4h
+[lr_0.0003] step 3200/5000 (64.0%) | loss 0.00088 ±0.00003 [0.00080, 0.00098] smooth 0.00089 | v-mse lo/mid/hi noise 0.097/0.010/0.017 | gnorm 0.003 (max 0.006) | lr 3.0e-04 | 0.71s/it 207.2k tok/s data 1% | mem 48.8G | ETA 0.4h
+[lr_0.0003] step 3300/5000 (66.0%) | loss 0.00086 ±0.00003 [0.00081, 0.00093] smooth 0.00086 | v-mse lo/mid/hi noise 0.094/0.010/0.016 | gnorm 0.003 (max 0.005) | lr 3.0e-04 | 0.70s/it 210.0k tok/s data 1% | mem 48.8G | ETA 0.3h
+[lr_0.0003] step 3400/5000 (68.0%) | loss 0.00085 ±0.00003 [0.00078, 0.00092] smooth 0.00086 | v-mse lo/mid/hi noise 0.093/0.010/0.016 | gnorm 0.003 (max 0.006) | lr 3.0e-04 | 0.70s/it 210.8k tok/s data 1% | mem 48.8G | ETA 0.3h
+[lr_0.0003] step 3500/5000 (70.0%) | loss 0.00083 ±0.00002 [0.00076, 0.00089] smooth 0.00083 | v-mse lo/mid/hi noise 0.092/0.010/0.016 | gnorm 0.003 (max 0.004) | lr 3.0e-04 | 0.70s/it 209.3k tok/s data 1% | mem 48.8G | ETA 0.3h
+[lr_0.0003] VAL step 3500 | loss 0.00081 (EMA 0.00142) | v-mse given clean half, noise 0.2/0.5/0.8: 0.022/0.009/0.014 (EMA 0.042/0.016/0.025) | 3s
+[lr_0.0003] step 3600/5000 (72.0%) | loss 0.00082 ±0.00002 [0.00077, 0.00088] smooth 0.00083 | v-mse lo/mid/hi noise 0.090/0.009/0.016 | gnorm 0.003 (max 0.007) | lr 3.0e-04 | 0.71s/it 208.8k tok/s data 1% | mem 48.8G | ETA 0.3h
+[lr_0.0003] step 3700/5000 (74.0%) | loss 0.00081 ±0.00002 [0.00075, 0.00087] smooth 0.00081 | v-mse lo/mid/hi noise 0.090/0.009/0.016 | gnorm 0.003 (max 0.005) | lr 3.0e-04 | 0.71s/it 207.9k tok/s data 2% | mem 48.8G | ETA 0.3h
+[lr_0.0003] step 3800/5000 (76.0%) | loss 0.00079 ±0.00002 [0.00075, 0.00085] smooth 0.00080 | v-mse lo/mid/hi noise 0.090/0.009/0.016 | gnorm 0.003 (max 0.004) | lr 3.0e-04 | 0.71s/it 208.9k tok/s data 1% | mem 48.8G | ETA 0.2h
+[lr_0.0003] step 3900/5000 (78.0%) | loss 0.00078 ±0.00003 [0.00073, 0.00086] smooth 0.00078 | v-mse lo/mid/hi noise 0.087/0.009/0.015 | gnorm 0.003 (max 0.004) | lr 3.0e-04 | 0.70s/it 209.4k tok/s data 1% | mem 48.8G | ETA 0.2h
+[lr_0.0003] step 4000/5000 (80.0%) | loss 0.00077 ±0.00002 [0.00072, 0.00083] smooth 0.00078 | v-mse lo/mid/hi noise 0.088/0.009/0.015 | gnorm 0.003 (max 0.005) | lr 3.0e-04 | 0.70s/it 209.2k tok/s data 1% | mem 48.8G | ETA 0.2h
+[lr_0.0003] VAL step 4000 | loss 0.00077 (EMA 0.00109) | v-mse given clean half, noise 0.2/0.5/0.8: 0.021/0.008/0.014 (EMA 0.031/0.012/0.018) | 3s
+[lr_0.0003] step 4100/5000 (82.0%) | loss 0.00076 ±0.00002 [0.00071, 0.00081] smooth 0.00076 | v-mse lo/mid/hi noise 0.088/0.009/0.015 | gnorm 0.003 (max 0.006) | lr 3.0e-04 | 0.72s/it 204.4k tok/s data 1% | mem 48.8G | ETA 0.2h
+[lr_0.0003] step 4200/5000 (84.0%) | loss 0.00075 ±0.00002 [0.00071, 0.00081] smooth 0.00075 | v-mse lo/mid/hi noise 0.084/0.009/0.015 | gnorm 0.003 (max 0.005) | lr 3.0e-04 | 0.70s/it 211.8k tok/s data 1% | mem 48.8G | ETA 0.2h
+[lr_0.0003] step 4300/5000 (86.0%) | loss 0.00074 ±0.00002 [0.00070, 0.00080] smooth 0.00074 | v-mse lo/mid/hi noise 0.084/0.008/0.015 | gnorm 0.003 (max 0.004) | lr 3.0e-04 | 0.70s/it 210.6k tok/s data 1% | mem 48.8G | ETA 0.1h
+[lr_0.0003] step 4400/5000 (88.0%) | loss 0.00073 ±0.00002 [0.00069, 0.00079] smooth 0.00073 | v-mse lo/mid/hi noise 0.083/0.008/0.015 | gnorm 0.002 (max 0.005) | lr 3.0e-04 | 0.71s/it 208.2k tok/s data 1% | mem 48.8G | ETA 0.1h
+[lr_0.0003] step 4500/5000 (90.0%) | loss 0.00073 ±0.00002 [0.00068, 0.00078] smooth 0.00073 | v-mse lo/mid/hi noise 0.083/0.008/0.015 | gnorm 0.003 (max 0.004) | lr 3.0e-04 | 0.70s/it 209.5k tok/s data 1% | mem 48.8G | ETA 0.1h
+[lr_0.0003] VAL step 4500 | loss 0.00071 (EMA 0.00091) | v-mse given clean half, noise 0.2/0.5/0.8: 0.019/0.008/0.012 (EMA 0.025/0.010/0.015) | 3s
+[lr_0.0003] step 4600/5000 (92.0%) | loss 0.00071 ±0.00002 [0.00067, 0.00076] smooth 0.00071 | v-mse lo/mid/hi noise 0.083/0.008/0.014 | gnorm 0.002 (max 0.004) | lr 3.0e-04 | 0.72s/it 205.9k tok/s data 1% | mem 48.8G | ETA 0.1h
+[lr_0.0003] step 4700/5000 (94.0%) | loss 0.00071 ±0.00002 [0.00066, 0.00076] smooth 0.00070 | v-mse lo/mid/hi noise 0.081/0.008/0.014 | gnorm 0.002 (max 0.005) | lr 3.0e-04 | 0.70s/it 209.2k tok/s data 1% | mem 48.8G | ETA 0.1h
+[lr_0.0003] step 4800/5000 (96.0%) | loss 0.00070 ±0.00002 [0.00065, 0.00076] smooth 0.00070 | v-mse lo/mid/hi noise 0.081/0.008/0.014 | gnorm 0.002 (max 0.004) | lr 3.0e-04 | 0.70s/it 211.1k tok/s data 1% | mem 48.8G | ETA 0.0h
+[lr_0.0003] step 4900/5000 (98.0%) | loss 0.00069 ±0.00002 [0.00064, 0.00074] smooth 0.00069 | v-mse lo/mid/hi noise 0.080/0.008/0.014 | gnorm 0.002 (max 0.003) | lr 3.0e-04 | 0.70s/it 210.7k tok/s data 1% | mem 48.8G | ETA 0.0h
+[lr_0.0003] step 5000/5000 (100.0%) | loss 0.00080 ±0.00015 [0.00066, 0.00141] smooth 0.00076 | v-mse lo/mid/hi noise 0.096/0.009/0.016 | gnorm 0.003 (max 0.024) | lr 3.0e-04 | 0.70s/it 209.7k tok/s data 1% | mem 48.8G | ETA 0.0h
+[lr_0.0003] VAL step 5000 | loss 0.00068 (EMA 0.00079) | v-mse given clean half, noise 0.2/0.5/0.8: 0.018/0.007/0.012 (EMA 0.022/0.009/0.013) | 3s
+{"step": 5000, "event": "done"}
+[train] done: /home/ubuntu/runs/baseline/lr_0.0003
+===== lr_0.0003: test loss on 256 held-out clips =====
+===== lr_0.0003: generate 64 clips (8 context -> 24 frames) =====
+/usr/local/lib/python3.12/dist-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/usr/local/lib/python3.12/dist-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+{"ckpt": "/home/ubuntu/runs/baseline/lr_0.0003/last.pt", "step": 5000, "run": "lr_0.0003", "pattern": "FXFXFXFXFXFX", "register_memory": "window", "clips": 64, "context": 8, "new": 24, "steps": 50, "guidance": 1.0, "ema": true, "batch": 32, "device": "cuda", "gpu": "NVIDIA A100-SXM4-80GB", "sec_per_frame_per_batch": 4.01935172577699, "gflops_per_frame_step": 3.50650368, "psnr_mean": 17.84, "psnr_sem": 0.2077, "ssim_mean": 0.5336, "ssim_sem": 0.007, "lpips_mean": 0.3152, "lpips_sem": 0.0085}
+[eval] -> /home/ubuntu/runs/baseline/lr_0.0003/eval/step0005000.json
+
+===== baseline results (held-out trajectories) =====
+run=lr_0.0001  lr=0.0001  step=5000  test_loss_ema=0.001304  test_loss_raw=0.001058  ema_vmse_u0.2=0.03897  ema_vmse_u0.5=0.01481  ema_vmse_u0.8=0.02048  psnr=16.92  ssim=0.4557  lpips=0.3468  psnr_first=20.14  psnr_last=16.9
+run=lr_0.0002  lr=0.0002  step=5000  test_loss_ema=0.000904  test_loss_raw=0.000781  ema_vmse_u0.2=0.02537  ema_vmse_u0.5=0.01002  ema_vmse_u0.8=0.01501  psnr=17.49  ssim=0.516  lpips=0.3166  psnr_first=21.08  psnr_last=17.05
+run=lr_0.0003  lr=0.0003  step=5000  test_loss_ema=0.000792  test_loss_raw=0.000685  ema_vmse_u0.2=0.0215  ema_vmse_u0.5=0.00882  ema_vmse_u0.8=0.01368  psnr=17.84  ssim=0.5336  lpips=0.3152  psnr_first=21.46  psnr_last=17.25
+
+samples: /home/ubuntu/runs/baseline/lr_*/eval/*_samples.png   plots: /home/ubuntu/runs/baseline/summary/*.png

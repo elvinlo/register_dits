@@ -1,0 +1,65 @@
+[baseline] scripts/baseline.py --data /home/ubuntu/memory_maze --out /home/ubuntu/runs/baseline
+
+===== lr_0.0001: train 5000 steps (stage1.yaml) =====
+[train] resumed at step 5000
+[train] lr_0.0001: 32.76M params, pattern FXFXFXFXFXFX, device cuda, bf16 True, GFLOPs/frame 3.51
+{"step": 5000, "event": "done"}
+[train] done: /home/ubuntu/runs/baseline/lr_0.0001
+===== lr_0.0001 @ 5000: test loss on 256 held-out clips =====
+===== lr_0.0001 @ 5000: generate 64 clips (8 context -> 24 frames) =====
+/usr/local/lib/python3.12/dist-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/usr/local/lib/python3.12/dist-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+{"ckpt": "/home/ubuntu/runs/baseline/lr_0.0001/last.pt", "step": 5000, "run": "lr_0.0001", "pattern": "FXFXFXFXFXFX", "register_memory": "window", "clips": 64, "context": 8, "new": 24, "steps": 50, "guidance": 1.0, "ema": true, "batch": 32, "device": "cuda", "gpu": "NVIDIA A100-SXM4-80GB", "sec_per_frame_per_batch": 4.0424724817276, "gflops_per_frame_step": 3.50650368, "psnr_mean": 16.9215, "psnr_sem": 0.1836, "ssim_mean": 0.4557, "ssim_sem": 0.0059, "lpips_mean": 0.3468, "lpips_sem": 0.0075, "copy_psnr_mean": 17.2662, "copy_psnr_sem": 0.2161, "copy_ssim_mean": 0.5433, "copy_ssim_sem": 0.0074, "copy_lpips_mean": 0.3004, "copy_lpips_sem": 0.0073, "tf_psnr_mean": 19.897, "tf_psnr_sem": 0.1658, "tf_ssim_mean": 0.5316, "tf_ssim_sem": 0.0053, "tf_lpips_mean": 0.2112, "tf_lpips_sem": 0.0042, "copyprev_psnr_mean": 21.5356, "copyprev_psnr_sem": 0.2168, "copyprev_ssim_mean": 0.6717, "copyprev_ssim_sem": 0.007, "copyprev_lpips_mean": 0.122, "copyprev_lpips_sem": 0.0039}
+                                PSNR mean/first/last  SSIM mean     LPIPS mean/first/last
+model rollout                    16.92 / 20.14 / 16.90      0.456       0.347 / 0.202 / 0.370
+  copy last context frame        17.27 / 21.93 / 16.49      0.543       0.300 / 0.112 / 0.346
+model teacher-forced             19.90 / 19.87 / 19.87      0.532       0.211 / 0.207 / 0.221
+  copy true previous frame       21.54 / 21.93 / 21.74      0.672       0.122 / 0.112 / 0.113
+[eval] -> /home/ubuntu/runs/baseline/lr_0.0001/eval/step0005000.json
+
+===== lr_0.0002: train 5000 steps (stage1.yaml) =====
+[train] resumed at step 5000
+[train] lr_0.0002: 32.76M params, pattern FXFXFXFXFXFX, device cuda, bf16 True, GFLOPs/frame 3.51
+{"step": 5000, "event": "done"}
+[train] done: /home/ubuntu/runs/baseline/lr_0.0002
+===== lr_0.0002 @ 5000: test loss on 256 held-out clips =====
+===== lr_0.0002 @ 5000: generate 64 clips (8 context -> 24 frames) =====
+/usr/local/lib/python3.12/dist-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/usr/local/lib/python3.12/dist-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+{"ckpt": "/home/ubuntu/runs/baseline/lr_0.0002/last.pt", "step": 5000, "run": "lr_0.0002", "pattern": "FXFXFXFXFXFX", "register_memory": "window", "clips": 64, "context": 8, "new": 24, "steps": 50, "guidance": 1.0, "ema": true, "batch": 32, "device": "cuda", "gpu": "NVIDIA A100-SXM4-80GB", "sec_per_frame_per_batch": 4.0388952394326525, "gflops_per_frame_step": 3.50650368, "psnr_mean": 17.4863, "psnr_sem": 0.2037, "ssim_mean": 0.516, "ssim_sem": 0.0071, "lpips_mean": 0.3166, "lpips_sem": 0.0078, "copy_psnr_mean": 17.2662, "copy_psnr_sem": 0.2161, "copy_ssim_mean": 0.5433, "copy_ssim_sem": 0.0074, "copy_lpips_mean": 0.3004, "copy_lpips_sem": 0.0073, "tf_psnr_mean": 20.6174, "tf_psnr_sem": 0.1762, "tf_ssim_mean": 0.5974, "tf_ssim_sem": 0.0059, "tf_lpips_mean": 0.168, "tf_lpips_sem": 0.0038, "copyprev_psnr_mean": 21.5356, "copyprev_psnr_sem": 0.2168, "copyprev_ssim_mean": 0.6717, "copyprev_ssim_sem": 0.007, "copyprev_lpips_mean": 0.122, "copyprev_lpips_sem": 0.0039}
+                                PSNR mean/first/last  SSIM mean     LPIPS mean/first/last
+model rollout                    17.49 / 21.08 / 17.05      0.516       0.317 / 0.149 / 0.344
+  copy last context frame        17.27 / 21.93 / 16.49      0.543       0.300 / 0.112 / 0.346
+model teacher-forced             20.62 / 20.70 / 20.76      0.597       0.168 / 0.161 / 0.161
+  copy true previous frame       21.54 / 21.93 / 21.74      0.672       0.122 / 0.112 / 0.113
+[eval] -> /home/ubuntu/runs/baseline/lr_0.0002/eval/step0005000.json
+
+===== lr_0.0003: train 5000 steps (stage1.yaml) =====
+[train] resumed at step 5000
+[train] lr_0.0003: 32.76M params, pattern FXFXFXFXFXFX, device cuda, bf16 True, GFLOPs/frame 3.51
+{"step": 5000, "event": "done"}
+[train] done: /home/ubuntu/runs/baseline/lr_0.0003
+===== lr_0.0003 @ 5000: test loss on 256 held-out clips =====
+===== lr_0.0003 @ 5000: generate 64 clips (8 context -> 24 frames) =====
+/usr/local/lib/python3.12/dist-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/usr/local/lib/python3.12/dist-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+{"ckpt": "/home/ubuntu/runs/baseline/lr_0.0003/last.pt", "step": 5000, "run": "lr_0.0003", "pattern": "FXFXFXFXFXFX", "register_memory": "window", "clips": 64, "context": 8, "new": 24, "steps": 50, "guidance": 1.0, "ema": true, "batch": 32, "device": "cuda", "gpu": "NVIDIA A100-SXM4-80GB", "sec_per_frame_per_batch": 4.0387634833653765, "gflops_per_frame_step": 3.50650368, "psnr_mean": 17.84, "psnr_sem": 0.2077, "ssim_mean": 0.5336, "ssim_sem": 0.007, "lpips_mean": 0.3152, "lpips_sem": 0.0085, "copy_psnr_mean": 17.2662, "copy_psnr_sem": 0.2161, "copy_ssim_mean": 0.5433, "copy_ssim_sem": 0.0074, "copy_lpips_mean": 0.3004, "copy_lpips_sem": 0.0073, "tf_psnr_mean": 21.126, "tf_psnr_sem": 0.1805, "tf_ssim_mean": 0.6235, "tf_ssim_sem": 0.0059, "tf_lpips_mean": 0.1523, "tf_lpips_sem": 0.0037, "copyprev_psnr_mean": 21.5356, "copyprev_psnr_sem": 0.2168, "copyprev_ssim_mean": 0.6717, "copyprev_ssim_sem": 0.007, "copyprev_lpips_mean": 0.122, "copyprev_lpips_sem": 0.0039}
+                                PSNR mean/first/last  SSIM mean     LPIPS mean/first/last
+model rollout                    17.84 / 21.46 / 17.25      0.534       0.315 / 0.142 / 0.353
+  copy last context frame        17.27 / 21.93 / 16.49      0.543       0.300 / 0.112 / 0.346
+model teacher-forced             21.13 / 21.04 / 21.32      0.624       0.152 / 0.149 / 0.142
+  copy true previous frame       21.54 / 21.93 / 21.74      0.672       0.122 / 0.112 / 0.113
+[eval] -> /home/ubuntu/runs/baseline/lr_0.0003/eval/step0005000.json
+
+===== results on held-out trajectories =====
+lr=0.0001  run=lr_0.0001  step=5000  test_loss_ema=0.001304  test_loss_raw=0.001058  ema_vmse_u0.2=0.03897  ema_vmse_u0.5=0.01481  ema_vmse_u0.8=0.02048  psnr=16.92  ssim=0.4557  lpips=0.3468  psnr_first=20.14  psnr_last=16.9  copy_psnr=17.27  copy_lpips=0.3004  tf_psnr=19.9  tf_ssim=0.5316  tf_lpips=0.2112  copyprev_psnr=21.54  copyprev_lpips=0.122
+lr=0.0002  run=lr_0.0002  step=5000  test_loss_ema=0.000904  test_loss_raw=0.000781  ema_vmse_u0.2=0.02537  ema_vmse_u0.5=0.01002  ema_vmse_u0.8=0.01501  psnr=17.49  ssim=0.516  lpips=0.3166  psnr_first=21.08  psnr_last=17.05  copy_psnr=17.27  copy_lpips=0.3004  tf_psnr=20.62  tf_ssim=0.5974  tf_lpips=0.168  copyprev_psnr=21.54  copyprev_lpips=0.122
+lr=0.0003  run=lr_0.0003  step=5000  test_loss_ema=0.000792  test_loss_raw=0.000685  ema_vmse_u0.2=0.0215  ema_vmse_u0.5=0.00882  ema_vmse_u0.8=0.01368  psnr=17.84  ssim=0.5336  lpips=0.3152  psnr_first=21.46  psnr_last=17.25  copy_psnr=17.27  copy_lpips=0.3004  tf_psnr=21.13  tf_ssim=0.6235  tf_lpips=0.1523  copyprev_psnr=21.54  copyprev_lpips=0.122
+
+samples: /home/ubuntu/runs/baseline/lr_*/eval/*_samples.png   plots: /home/ubuntu/runs/baseline/summary/*.png

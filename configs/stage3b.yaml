@@ -1,0 +1,43 @@
+# Stage 3b (control): identical fine-tune to 3a, but register-only layers keep the window.
+name: stage3b_window_control
+init_from: runs/stage2_r4/last.pt   # the chosen stage-2 variant's final checkpoint
+data:
+  train: data/prepared/train
+  val: data/prepared/eval
+  clip_len: 128
+  frame_skip: 1
+  maze_size: 9.0
+  workers: 8
+  val_clips: 64
+model:
+  img: 64
+  patch: 8
+  dim: 384
+  heads: 6
+  pattern: FXFRFXFRFXFRFXFRFX   # set to the chosen stage-2 variant
+  registers: 8
+  window: 8
+  register_memory: window
+diffusion:
+  p_prefix: 0.5
+  loss_weighting: sigmoid
+  sigmoid_bias: -1.0
+  cond_dropout: 0.1
+train:
+  steps: 40000
+  batch: 16
+  lr: 5.0e-5
+  betas: [0.9, 0.99]
+  weight_decay: 1.0e-3
+  warmup: 1000
+  grad_clip: 1.0
+  ema: 0.999
+  ema_warmup: true           # decay = min(ema, (1+step)/(10+step)); the 12-02 lr sweep ran without it
+  bf16: true
+  compile: true              # torch.compile the training forward: 1.63x faster on A100, identical losses (12-03 test)
+  log_every: 100
+  val_every: 2000
+  ckpt_every: 5000
+  seed: 0
+  keep_every: 0              # keep a checkpoint every N steps (0 = never); each kept one gets a quick eval
+  quick_eval: {enabled: true, clips: 16, new: 8, steps: 25}   # small generation check on kept checkpoints

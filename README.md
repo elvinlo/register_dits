@@ -15,6 +15,11 @@ Finished experiments: [results/README.md](results/README.md).
 | `configs/stage1.yaml` | `FXFXFXFXFXFXFXFXFX` | standard model |
 | `configs/stage2_r2.yaml` | `FXFXFXFRFXFXFXFRFX` | 2 of 9 cross-frame layers register-only (≈ VGGT-Ω's 21%) |
 | `configs/stage2_r4.yaml` | `FXFRFXFRFXFRFXFRFX` | 4 of 9 register-only (ablation) |
+| `configs/stage2_r6.yaml` | `FXFRFRFRFXFRFRFRFX` | 6 of 9 register-only |
+| `configs/stage2_r8.yaml` | `FRFRFRFRFXFRFRFRFR` | 8 of 9 register-only (one full cross-frame layer, in the middle) |
+| `configs/stage2_r9.yaml` | `FRFRFRFRFRFRFRFRFR` | all cross-frame layers register-only: patches see the past only through registers |
+| `configs/stage1_noreg.yaml` | `FXFXFXFXFXFXFXFXFX` | standard model without registers (do registers alone change anything?) |
+| `configs/stage2_r4_control.yaml`, `stage2_r6_control.yaml` | R layers → F | depth controls (not scheduled) |
 | `configs/stage3a.yaml`, `stage3b.yaml` | chosen stage-2 variant | register memory beyond the window vs window-only control (later) |
 
 - **F** is within-frame attention. **X** is causal attention over all tokens of the last 8 frames. **R** is register-only cross-frame attention, which patch tokens skip.

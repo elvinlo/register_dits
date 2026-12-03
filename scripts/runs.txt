@@ -1,9 +1,9 @@
-# host  experiment (output dir under ~/runs on that host). Order per host = run order.
+# host experiment (first line per host: current run; second: queued run, started by scripts/queue_after.sh)
 tnr-0 stage1_long
-tnr-0 stage2_r6_control_long
+tnr-0 stage2_r8_long
 tnr-1 stage2_r2_long
-tnr-1 stage2_r4_control_long
+tnr-1 stage1_noreg_long
 tnr-2 stage2_r4_long
 tnr-2 stage2_r6_long
 tnr-3 stage1_long_seed1
-tnr-3 stage1_noreg_long
+tnr-3 stage2_r9_long

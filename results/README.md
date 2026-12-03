@@ -7,7 +7,7 @@ log, config, metric and sample except checkpoints, which stay on the GPU instanc
 |---|---|---|---|---|---|
 | Stage 1 learning-rate sweep | 2026-12-02/03 | 12 layers, 33M | lr 1e-4 / 2e-4 / 3e-4, 5k steps | 3e-4 best (test loss 0.00069). Does not yet beat the copy-frame baselines at 5k. | [stage1_lr_sweep](stage1_lr_sweep/) |
 | Stage 1, seed 0 | 2026-12-03 | 18 layers, 48.7M, standard (9 full cross-frame layers) | 50k steps | Rollout PSNR 21.07 vs copy 17.27; teacher-forced 31.22 vs 21.54; test loss 0.000214. The reference for stage 2. | [stage1_long](stage1_long/) |
-| Stage 1, seed 1 | 2026-12-03 | as stage 1 seed 0 | 50k steps | Rollout PSNR 21.36, teacher-forced 31.81, test loss 0.000198. The seed spread is 0.59 dB teacher-forced. | [stage1_long_seed1](stage1_long_seed1/) |
+| Stage 1, seed 1 | 2026-12-03 | as stage 1 seed 0 | 50k steps, decayed to 70k | 50k: rollout PSNR 21.36, teacher-forced 31.81, test loss 0.000198; the seed spread is 0.59 dB teacher-forced. 70k (raw): 22.56 / 33.89 / 0.000157, within 0.45 dB teacher-forced of r6, r8 and r9. | [stage1_long_seed1](stage1_long_seed1/) |
 | Stage 2 r2 | 2026-12-03 | 18 layers, 48.7M, 2 of 9 cross-frame layers register-only | 50k steps, seed 0 | Rollout PSNR 20.86, teacher-forced 31.15, test loss 0.000218. Teacher-forced −0.07 ± 0.05 dB vs stage 1 seed 0. | [stage2_r2_long](stage2_r2_long/) |
 | Stage 2 r4 | 2026-12-03 | 18 layers, 48.7M, 4 of 9 cross-frame layers register-only | 50k steps, seed 0 | Rollout PSNR 21.07 vs copy 17.27; teacher-forced 30.74 vs 21.54. Teacher-forced −0.48 ± 0.05 dB vs stage 1 seed 0, within the seed spread. Cutting the register path costs ≤20%. | [stage2_r4_long](stage2_r4_long/) |
 | Stage 2 r6 | 2026-12-03 | 18 layers, 48.7M, 6 of 9 register-only | 50k steps, seed 0 | Rollout PSNR 21.44, teacher-forced 31.60, test loss 0.000218. Between the two stage 1 seeds. | [stage2_r6_long](stage2_r6_long/) |
@@ -27,7 +27,7 @@ Conventions:
 | Model | Register-only layers | GFLOPs/frame | Test loss | Rollout PSNR / LPIPS | Teacher-forced PSNR | 70k, decayed (raw) |
 |---|---|---|---|---|---|---|
 | Stage 1, seed 0 | 0 of 9 | 5.25 | 0.000214 | 21.07 / 0.215 | 31.22 | pending |
-| Stage 1, seed 1 | 0 of 9 | 5.25 | 0.000198 | 21.36 / 0.212 | 31.81 | pending |
+| Stage 1, seed 1 | 0 of 9 | 5.25 | 0.000198 | 21.36 / 0.212 | 31.81 | 0.000157 / 22.56 / 33.89 |
 | r2 | 2 of 9 | 4.67 | 0.000218 | 20.86 / 0.218 | 31.15 | pending |
 | r4 | 4 of 9 | 4.09 | 0.000228 | 21.07 / 0.217 | 30.74 | pending |
 | r6 | 6 of 9 | 3.51 | 0.000218 | 21.44 / 0.212 | 31.60 | 0.000177 / 22.66 / 33.61 |
@@ -55,7 +55,7 @@ Paired teacher-forced PSNR against stage 1 seed 0 (mean ± SEM over clips):
 - **Rollout PSNR** cannot tell any model apart. r9's +0.69 ± 0.24 over seed 0 is the largest difference.
 - **Edge content:** in quick evaluations at 30k–40k, r4, r6 and r9 moved a pink patch seen at the frame edge into the middle of the frame (clip 3); stage 1 did not. This is one clip only.
 - **Next:** every model is being extended 50k → 70k with a linear learning-rate decay to 0. The 70k checkpoint becomes the equal-budget comparison.
-- **Not converged (r9, the first to finish):** under the constant learning rate the validation loss still fell about 4% per 4k steps at 50k, and the decay gained 1.6 dB teacher-forced PSNR (EMA) — more than any gap between models at 50k. Longer runs, branched from the 50k checkpoint, are proposed but not started.
+- **Not converged (r9, the first to finish):** under the constant learning rate the validation loss still fell about 4% per 4k steps at 50k, and the decay gained 1.6 dB teacher-forced PSNR (EMA) — more than any gap between models at 50k. Stage 1 seed 1 behaves the same (+1.63 dB from the decay; validation loss still −2.9% (EMA) over the last 4k). Continuations 70k → 140k (re-warmed learning rate, early stopping) are running for stage 1 seed 0, r4, r6 and r9.
 
 ## Data repetition and overfitting check (2026-12-03)
 - **Data:** 2,900 training trajectories (one Memory Maze 9×9 archive, about 10% of the official set), each 1,001 frames in its own random maze. That gives 2.9M frames and about 2.8M distinct 32-frame clips.

@@ -55,9 +55,20 @@ def test_pipeline(tmp_path):
     run2 = tmp_path / "runs" / "stage2_r2"
     log = [json.loads(l) for l in open(run2 / "log.jsonl")]
     assert any("val_ema_loss" in r and "val_vmse_u0.5" in r for r in log) and (run2 / "last.pt").exists()
-    # resume continues from the checkpoint
-    train.main(["configs/stage2_r2.yaml"] + common + ["train.resume=true", "train.steps=9"])
+    # resume continues from the checkpoint, here with a learning-rate decay over the added steps; a record written
+    # after the checkpoint (as a crash would leave) is dropped, so every step appears once in the log
+    with open(run2 / "log.jsonl", "a") as f:
+        f.write(json.dumps(dict(step=7, loss=1.0)) + "\n")
+    train.main(["configs/stage2_r2.yaml"] + common + ["train.resume=true", "train.steps=9", "train.decay_start=6",
+                                                      "train.log_every=1"])
     assert torch.load(run2 / "last.pt", map_location="cpu")["step"] == 9
+    log = [json.loads(l) for l in open(run2 / "log.jsonl")]
+    steps = [r["step"] for r in log if "loss" in r and "val_loss" not in r]
+    assert steps == sorted(set(steps)) and steps[-1] == 9
+    assert [r["event"] for r in log if r.get("event") in ("done", "resumed")] == ["done", "resumed", "done"]
+    lrs = [r["lr"] for r in log if "lr" in r and r["step"] > 6]
+    assert lrs == sorted(lrs, reverse=True) and lrs[-1] < lrs[0]
+    assert (run2 / "log.jsonl.bak_6").exists() and (run2 / "config_until_6.yaml").exists()
     # stage 3a/3b initialise from stage 2 (same weights, wider register memory)
     for stage in ("stage3a", "stage3b"):
         train.main([f"configs/{stage}.yaml"] + common + [f"init_from={run2}/last.pt", "data.clip_len=24",
@@ -70,3 +81,11 @@ def test_pipeline(tmp_path):
     assert len(out["psnr_per_frame"]) == 3 and (run2 / "eval" / "step0000009_samples.png").exists()
     assert len(out["tf_psnr_per_frame"]) == 3 and "copy_psnr_mean" in out and "copyprev_ssim_mean" in out
     assert (run2 / "eval" / "step0000009_perclip.npz").exists() and out["gflops_per_frame_step"] > 0
+
+
+def test_lr_schedule():
+    tc = dict(lr=1.0, warmup=10, steps=100)
+    assert train.lr_schedule(0, tc) == 0.1 and train.lr_schedule(50, tc) == 1.0 and train.lr_schedule(99, tc) == 1.0
+    tc["decay_start"] = 60
+    assert train.lr_schedule(59, tc) == 1.0 and train.lr_schedule(60, tc) == 1.0
+    assert abs(train.lr_schedule(80, tc) - 0.5) < 1e-9 and train.lr_schedule(100, tc) == 0.0

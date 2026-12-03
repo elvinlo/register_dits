@@ -80,7 +80,8 @@ def report(run: Path, window: int) -> dict:
               f"LPIPS {e.get('tf_lpips_mean', float('nan')):.3f} (copy {e.get('copyprev_lpips_mean', float('nan')):.3f})"
               f"  [{e['clips']} clips, {e['new']} frames]")
     bad = [r for r in ev if r["event"] == "nonfinite_grad"]
-    done = any(r["event"] == "done" for r in ev)
+    marks = [r["event"] for r in ev if r["event"] in ("done", "resumed")]
+    done = bool(marks) and marks[-1] == "done"     # a resumed run is running again until its next "done"
     print(f"  events    {'DONE' if done else 'running'}; non-finite gradients: {len(bad)}"
           + (f" (latest step {bad[-1]['step']})" if bad else ""))
     return out

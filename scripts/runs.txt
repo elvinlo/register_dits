@@ -1,10 +1,19 @@
-# host experiment (first line per host: current run; second: queued run, started by scripts/queue_after.sh)
+# host experiment [tag]. Untagged: the 50k run (first line per host: run that trained first; second: queued by
+# scripts/queue_after.sh). Tag "decay": the same run resumed 50k -> 70k with the learning rate decayed to 0
+# (scripts/extend_after.sh; console ~/runs/<exp>_decay.console), in the order each host runs them.
 tnr-0 stage1_long
 tnr-0 stage2_r8_long
-tnr-0 stage2_r4_long_seed1
+tnr-0 stage2_r8_long decay
+tnr-0 stage1_long decay
 tnr-1 stage2_r2_long
 tnr-1 stage1_noreg_long
+tnr-1 stage2_r2_long decay
+tnr-1 stage1_noreg_long decay
 tnr-2 stage2_r4_long
 tnr-2 stage2_r6_long
+tnr-2 stage2_r6_long decay
+tnr-2 stage2_r4_long decay
 tnr-3 stage1_long_seed1
 tnr-3 stage2_r9_long
+tnr-3 stage2_r9_long decay
+tnr-3 stage1_long_seed1 decay

@@ -2,13 +2,16 @@
 
   python -m regdit.train configs/stage1.yaml [key=value ...]
 Writes runs/<name>/{config.yaml, log.jsonl, last.pt}. `init_from` loads model + EMA weights from another run's
-checkpoint with a fresh optimizer (stage 3 fine-tunes); `resume` continues this run from runs/<name>/last.pt.
+checkpoint with a fresh optimizer (stage 3 fine-tunes); `resume` continues this run from runs/<name>/last.pt
+(reseeded, log records after the checkpoint dropped, a "resumed" event logged). `train.decay_start` adds a linear
+learning-rate decay to 0 at `train.steps` (warmup-stable-decay).
 """
 from __future__ import annotations
 
 import argparse
 import copy
 import json
+import shutil
 import time
 from pathlib import Path
 
@@ -166,6 +169,31 @@ def fmt_val(name, r) -> str:
             f"(EMA {v('val_ema_')}) | {r['val_seconds']:.0f}s")
 
 
+
+def lr_schedule(s: int, tc: dict) -> float:
+    """Linear warmup over `warmup` steps, then constant; with `decay_start`, linear decay to 0 at `steps`
+    (warmup-stable-decay)."""
+    lr = tc["lr"] * min(1.0, (s + 1) / max(tc["warmup"], 1))
+    d0 = tc.get("decay_start")
+    if d0 is not None and s >= d0:
+        lr *= max(0.0, 1.0 - (s - d0) / max(tc["steps"] - d0, 1))
+    return lr
+
+
+def clean_log_for_resume(run: Path, step: int):
+    """Drop log records written after the checkpoint we resume from (a crash after the last checkpoint would
+    otherwise leave duplicate steps). The original log is kept as log.jsonl.bak_<step> when anything is dropped."""
+    p = run / "log.jsonl"
+    if not p.exists():
+        return
+    lines = p.read_text().splitlines()
+    keep = [l for l in lines if l.strip() and json.loads(l).get("step", 0) <= step]
+    if len(keep) != len([l for l in lines if l.strip()]):
+        shutil.copy(p, run / f"log.jsonl.bak_{step}")
+        p.write_text("".join(l + "\n" for l in keep))
+        print(f"[train] log: dropped {len(lines) - len(keep)} records after step {step}")
+
+
 def save_ckpt(path, model, ema, opt, step, cfg, with_opt=True):
     d = dict(model=model.state_dict(), ema=ema.shadow.state_dict(), step=step, config=cfg)
     if with_opt:
@@ -195,7 +223,7 @@ def main(argv=None):
     ema = EMA(model, tc["ema"], warmup=tc.get("ema_warmup", True))
     dcfg = DiffusionConfig(**cfg.get("diffusion", {}))
     opt = torch.optim.AdamW(param_groups(model, tc["weight_decay"]), lr=tc["lr"], betas=tuple(tc["betas"]))
-    step = 0
+    step, resumed = 0, False
     if cfg.get("init_from") and not (tc.get("resume") and (run / "last.pt").exists()):
         ck = torch.load(cfg["init_from"], map_location="cpu")
         model.load_state_dict(ck["model"])
@@ -210,6 +238,10 @@ def main(argv=None):
         # Reseed, or the resumed segment would replay the clip order and noise draws of steps 0, 1, ...
         torch.manual_seed(tc.get("seed", 0) + step)
         print(f"[train] resumed at step {step}")
+        resumed = True
+        clean_log_for_resume(run, step)
+        if (run / "config.yaml").exists():          # keep the config the run was trained with so far
+            shutil.copy(run / "config.yaml", run / f"config_until_{step}.yaml")
     fwd = torch.compile(model) if tc.get("compile", False) else model     # same weights; compiled forward
     yaml.safe_dump(cfg, open(run / "config.yaml", "w"), sort_keys=False)    # after loading: a mismatch fails first
     info = run_info(cfg, model, device)
@@ -230,7 +262,7 @@ def main(argv=None):
     val_batches = list(DataLoader(vs, batch_size=min(micro, 16), shuffle=False))
     tokens_per_clip = dc["clip_len"] * (model.cfg.n_patches + model.cfg.registers)
 
-    lr_at = lambda s: tc["lr"] * min(1.0, (s + 1) / max(tc["warmup"], 1))
+    lr_at = lambda s: lr_schedule(s, tc)
     log = open(run / "log.jsonl", "a")
     it = iter(dl)
     acc = new_window()
@@ -244,6 +276,9 @@ def main(argv=None):
         print(console or json.dumps(rec), flush=True)
         log.write(json.dumps(rec) + "\n")
         log.flush()
+
+    if resumed:
+        write(dict(step=step, event="resumed", steps=tc["steps"], lr=tc["lr"], decay_start=tc.get("decay_start")))
 
     while step < tc["steps"]:
         for g in opt.param_groups:

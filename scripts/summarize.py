@@ -21,7 +21,7 @@ def load_run(d: Path) -> dict:
     train = [r for r in log if "loss" in r and "step" in r]
     val = [r for r in log if "val_ema_loss" in r]
     return dict(name=d.name, info=info, train=train, val=val, evals=evals,
-                done=any(r.get("event") == "done" for r in log))
+                done=[r["event"] for r in log if r.get("event") in ("done", "resumed")][-1:] == ["done"])
 
 
 def main():

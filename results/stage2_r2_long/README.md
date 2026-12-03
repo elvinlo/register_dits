@@ -31,15 +31,29 @@
   - r4: rollout 21.07, teacher-forced 30.74, test loss 0.000228.
   - r2: rollout 20.86, teacher-forced 31.15, test loss 0.000218.
 
-## Comparison with stage 1 (provisional; stage 1 was finishing at the time of writing)
+## Comparison with stage 1 (final, 50k steps, same 64 clips)
 
-| Step | EMA val loss: stage 1 seed 0 | stage 1 seed 1 | r2 | r4 |
+| Model | Test loss | Rollout PSNR | Teacher-forced PSNR | GFLOPs/frame |
 |---|---|---|---|---|
-| 20k | 0.00031 | 0.00031 | 0.00032 | 0.00032 |
-| 30k | 0.00026 | 0.00025 | 0.00026 | 0.00027 |
-| 40k | 0.00023 | 0.00021 | 0.00023 | 0.00024 |
+| Stage 1, seed 0 | 0.000214 | 21.07 | 31.22 | 5.25 |
+| Stage 1, seed 1 | 0.000198 | 21.36 | 31.81 | 5.25 |
+| r2 (seed 0) | 0.000218 | 20.86 | 31.15 | 4.67 |
+| r4 (seed 0) | 0.000228 | 21.07 | 30.74 | 4.09 |
 
-**Reading:** r2 is within the stage-1 seed spread at every matched step.
+Paired per-clip differences (mean ± SEM over 64 clips):
+
+| | Teacher-forced PSNR | Rollout PSNR |
+|---|---|---|
+| Stage 1: seed 1 − seed 0 | +0.59 ± 0.05 | +0.29 ± 0.19 |
+| r2 − stage 1 seed 0 | −0.07 ± 0.05 | −0.21 ± 0.23 |
+| r4 − stage 1 seed 0 | −0.48 ± 0.05 | −0.00 ± 0.24 |
+
+- **Same seed:** r2, r4 and stage 1 seed 0 start from the same initialization and see the same data.
+  - **r2 matches stage 1.**
+  - **r4 is 0.48 dB lower on teacher-forced PSNR.** That gap is clearly beyond evaluation noise, but smaller than the 0.59 dB between the two stage 1 seeds.
+- **Rollout PSNR** separates none of the models.
+- **Test loss:** r2 is 2% above stage 1 seed 0, and r4 is 6.5% above. The two stage 1 seeds differ by 7.5%.
+- **Per unit of compute**, r2 and r4 are cheaper (11% and 22% fewer FLOPs per frame), and their quality loss is no larger than the seed-to-seed spread.
 
 ## Samples (`lr_0.0003/eval/step0050000_samples.png`; rows per clip: ground truth, rollout, teacher-forced)
 These look the same as r4's on the same clips, and fail in the same ways:

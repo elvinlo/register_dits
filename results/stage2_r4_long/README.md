@@ -55,16 +55,38 @@ Stage 1 (two seeds) and r2 were still training at the time of writing. This sect
   - **Rollouts often lose them, or bring them back with the wrong color or size.** In clip 3 a large green ball appears late; in clip 4 red balls appear in a corridor whose walls are wrong.
   - In the quick evaluations at 20k–50k, a small red target visible in the context was dropped from the first generated frame. That happens even though the frames given as context are real.
 
-## Diagnostics (`diagnostics/step20000/`; final checkpoint pending in `diagnostics/step50000/`)
+## Diagnostics (`diagnostics/step20000/`, `diagnostics/step50000/`)
 Plan and definitions: [notes/diagnostics_plan.md](../../notes/diagnostics_plan.md).
 
 Rise in v-MSE when an attention path is cut at inference (256 clips, 16 clean + 16 noisy frames), at noise 0.2 / 0.5 / 0.8:
-- **R layers can't see earlier frames (`r_past`):** +0.1 / +0.1 / +0.1%.
-- **R layers read a different clip's past (`r_swap`):** +6 / +3 / +2%.
-- **X layers read a different clip's past (`x_swap`):** +92 / +217 / +296%.
-- **R layers removed (`r_skip`):** +1970 / +1520 / +560%. This is far off-distribution: it shows the blocks are needed, not which of their roles matters.
 
-What this says:
-- The R layers do attend across frames: 72–84% of their attention goes to past-frame registers.
-- But history reaches the model almost entirely through the X layers' patch-to-patch attention.
-- The register path's cross-frame content is a minor channel while X layers exist.
+| Cut | 20k | 50k |
+|---|---|---|
+| `r_past`: R layers see only their own frame | +0.1 / +0.1 / +0.1% | +0.5 / +0.4 / +0.6% |
+| `r_swap`: R layers read a different clip's past | +6 / +3 / +2% | +20 / +9 / +11% |
+| `x_past_reg`: X layers can't attend to past registers | +3 / +4 / +6% | +5.5 / +5 / +6% |
+| `x_past_patch`: X layers can't attend to past patches | +12 / +33 / +94% | +19 / +52 / +132% |
+| `x_swap`: X layers read a different clip's past | +92 / +217 / +296% | +474 / +582 / +474% |
+| `r_swap` + `x_swap` | +79 / +204 / +313% | +537 / +603 / +526% |
+| `r_skip`: R layers removed (off-distribution) | +1970 / +1520 / +560% | +3953 / +2361 / +730% |
+
+- **History matters more as training goes on.** Wrong history through the X layers cost 2–3× the clean error at 20k and about 6× at 50k.
+- **The register path's share grows too, but stays small.**
+  - Wrong history through the R layers cost +2–6% at 20k and +9–20% at 50k.
+  - Swapping both paths costs about 60 points more than swapping X alone.
+  - The X layers still carry most of the history, by roughly 25–50×.
+- **`r_past` stays near zero.** Without past registers, the R layers fall back on the current frame's own registers, which hold nearly the same information. Only *wrong* content (`r_swap`) exposes that the R layers use their input.
+- **Attention routing:** the R layers send 72–84% of their attention to past-frame registers, so they do read across frames.
+- **Probes at 50k** (best layer, test R²; lags 0 / 1 / 4 / 8 / 16 frames):
+  - **Pose relative to frame t−k:**
+    - registers 0.99 / 0.78 / 0.79 / 0.67 / 0.44;
+    - patches 0.78 / 0.82 / 0.71 / 0.54 / 0.35;
+    - linear probe on the 8-frame input window: 1.00 / 0.32 / 0.38 / 0.38 / 0.21.
+  - **8×8 thumbnail of frame t−k:**
+    - registers 0.88 / 0.77 / 0.60 / 0.36 / 0.19;
+    - patches 0.83 / 0.73 / 0.49 / 0.26 / 0.19;
+    - input window 1.00 / 1.00 / 1.00 / 0.74 / 0.21.
+  - **Reading:**
+    - Registers summarize the current frame and its recent motion better than patch means do.
+    - Nothing about appearance beyond the window survives (k = 16 is at baseline).
+    - The pose advantage beyond the window can partly be extrapolated from the agent's constant speed; see the plan's caveats.

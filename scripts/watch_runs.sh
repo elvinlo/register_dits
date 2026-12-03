@@ -7,10 +7,12 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 remote() { ssh -o ConnectTimeout=30 -o BatchMode=yes -n "$1" "$2" 2>/dev/null; }
 probe() {   # -> "BEGIN <console exists 0/1> <tracebacks> <finished> <nonfinite> <tmux sessions> END"
+  # counts via `cat f | grep -c`: always exactly one number (grep -c prints 0 AND exits 1 on no match, so the
+  # earlier `grep -c ... || echo 0` printed two numbers, shifted the fields and made every probe look unreachable)
   remote "$1" "echo BEGIN \$(test -f ~/runs/$2.console && echo 1 || echo 0) \
-    \$(grep -a -c Traceback ~/runs/$2.console 2>/dev/null || echo 0) \
-    \$(grep -a -c RUN_FINISHED ~/runs/$2.console 2>/dev/null || echo 0) \
-    \$(grep -a -c nonfinite_grad ~/runs/$2/lr_0.0003/log.jsonl 2>/dev/null || echo 0) \
+    \$(cat ~/runs/$2.console 2>/dev/null | grep -a -c Traceback) \
+    \$(cat ~/runs/$2.console 2>/dev/null | grep -a -c RUN_FINISHED) \
+    \$(cat ~/runs/$2/lr_0.0003/log.jsonl 2>/dev/null | grep -a -c nonfinite_grad) \
     \$(tmux ls 2>/dev/null | wc -l) END"
 }
 DONE0=" "                                         # runs already finished when the watcher starts are not reported
@@ -23,7 +25,9 @@ while true; do
   while read -r HOST EXP; do
     [ -n "$HOST" ] && [ "${HOST:0:1}" != "#" ] || continue
     read -r B EX TB FIN NF TM E <<< "$(probe "$HOST" "$EXP")"
-    [ "${B:-}" = BEGIN ] && [ "${E:-}" = END ] || continue      # unreachable: try again next round
+    if [ "${B:-}" != BEGIN ] || [ "${E:-}" != END ]; then          # unreachable or garbled: try again next round
+      echo "$(date '+%H:%M') probe failed for $HOST/$EXP" >&2; continue
+    fi
     [ "$EX" = 1 ] || continue                                    # not started
     MSG=""
     [ "$TB" != 0 ] && MSG="ERROR (Traceback)"

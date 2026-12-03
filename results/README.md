@@ -19,18 +19,20 @@ Conventions:
 - Generation uses 8 context frames, then 24 frames.
 - Every generation number is reported next to the copy-frame baselines.
 
-## Q1 so far: register-only cross-frame layers (50k steps, same 64 eval clips)
+## Q1 so far: register-only cross-frame layers (same 64 eval clips)
 
-| Model | Register-only layers | GFLOPs/frame | Test loss | Rollout PSNR / LPIPS | Teacher-forced PSNR |
-|---|---|---|---|---|---|
-| Stage 1, seed 0 | 0 of 9 | 5.25 | 0.000214 | 21.07 / 0.215 | 31.22 |
-| Stage 1, seed 1 | 0 of 9 | 5.25 | 0.000198 | 21.36 / 0.212 | 31.81 |
-| r2 | 2 of 9 | 4.67 | 0.000218 | 20.86 / 0.218 | 31.15 |
-| r4 | 4 of 9 | 4.09 | 0.000228 | 21.07 / 0.217 | 30.74 |
-| r6 | 6 of 9 | 3.51 | 0.000218 | 21.44 / 0.212 | 31.60 |
-| r8 | 8 of 9 | 2.94 | 0.000209 | 21.69 / 0.203 | 31.96 |
-| r9 | 9 of 9 | 2.65 | 0.000222 | 21.76 / 0.201 | 31.40 |
-| stage 1 without registers | — | 4.61 | running | | |
+50k columns use EMA weights at the end of the constant learning rate. The 70k column is after the linear decay to 0, with raw weights (better than the EMA after a decay; see r9's README), as test loss / rollout PSNR / teacher-forced PSNR.
+
+| Model | Register-only layers | GFLOPs/frame | Test loss | Rollout PSNR / LPIPS | Teacher-forced PSNR | 70k, decayed (raw) |
+|---|---|---|---|---|---|---|
+| Stage 1, seed 0 | 0 of 9 | 5.25 | 0.000214 | 21.07 / 0.215 | 31.22 | pending |
+| Stage 1, seed 1 | 0 of 9 | 5.25 | 0.000198 | 21.36 / 0.212 | 31.81 | pending |
+| r2 | 2 of 9 | 4.67 | 0.000218 | 20.86 / 0.218 | 31.15 | pending |
+| r4 | 4 of 9 | 4.09 | 0.000228 | 21.07 / 0.217 | 30.74 | pending |
+| r6 | 6 of 9 | 3.51 | 0.000218 | 21.44 / 0.212 | 31.60 | pending |
+| r8 | 8 of 9 | 2.94 | 0.000209 | 21.69 / 0.203 | 31.96 | pending |
+| r9 | 9 of 9 | 2.65 | 0.000222 | 21.76 / 0.201 | 31.40 | 0.000180 / 23.18 / 33.46 |
+| stage 1 without registers | — | 4.61 | running | | | |
 
 Paired teacher-forced PSNR against stage 1 seed 0 (mean ± SEM over clips):
 
@@ -49,7 +51,8 @@ Paired teacher-forced PSNR against stage 1 seed 0 (mean ± SEM over clips):
 - **The register path is used once it has enough layers.** Feeding the R layers another clip's past costs little in r2 and r4 (+1 to +28%), but +136 to +394% in r6, +200 to +427% in r8 and +147 to +544% in r9. In r9 that is as much as the X path costs stage 1. In r8 the single X layer carries about as much as the registers (`x_swap` +113 to +523%). Between 4 and 6 register-only layers, the model switches from mostly bypassing the registers to relying on them, and quality does not suffer.
 - **Rollout PSNR** cannot tell any model apart. r9's +0.69 ± 0.24 over seed 0 is the largest difference.
 - **Edge content:** in quick evaluations at 30k–40k, r4, r6 and r9 moved a pink patch seen at the frame edge into the middle of the frame (clip 3); stage 1 did not. This is one clip only.
-- **Next:** every model is being extended 50k → 70k with a linear learning-rate decay to 0. The 70k checkpoint becomes the final comparison.
+- **Next:** every model is being extended 50k → 70k with a linear learning-rate decay to 0. The 70k checkpoint becomes the equal-budget comparison.
+- **Not converged (r9, the first to finish):** under the constant learning rate the validation loss still fell about 4% per 4k steps at 50k, and the decay gained 1.6 dB teacher-forced PSNR (EMA) — more than any gap between models at 50k. Longer runs, branched from the 50k checkpoint, are proposed but not started.
 
 ## Data repetition and overfitting check (2026-12-03)
 - **Data:** 2,900 training trajectories (one Memory Maze 9×9 archive, about 10% of the official set), each 1,001 frames in its own random maze. That gives 2.9M frames and about 2.8M distinct 32-frame clips.

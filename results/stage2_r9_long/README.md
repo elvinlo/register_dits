@@ -1,4 +1,4 @@
-# Stage 2, r9: all 9 cross-frame layers register-only (50k steps)
+# Stage 2, r9: all 9 cross-frame layers register-only (50k steps, then decay to 70k)
 
 - **What:** pattern `FRFRFRFRFRFRFRFRFR`. No layer lets patches attend across frames.
   - All history reaches a frame through its 8 registers: the registers attend to past registers in the R layers, and patches read their own frame's registers in the F layers.
@@ -9,7 +9,13 @@
 - **Where:** tnr-3, `~/runs/stage2_r9_long/lr_0.0003/`.
 - **Command:** `python scripts/baseline.py --config configs/stage2_r9.yaml --data ~/memory_maze --out ~/runs/stage2_r9_long --lrs 3e-4 --steps 50000 --keep-every 10000`
 - **Code:** commit ec6584c, clean tree.
-- **Copy scope:** this folder holds the 50k run only. The log is cut at the 50k `done` event. The decay extension to 70k continues in the same run directory.
+- **Decay extension (50k → 70k):** resumed from the 50k checkpoint, with the learning rate falling linearly from 3e-4 to 0. See [Decay to 70k](#decay-to-70k).
+  - `python scripts/baseline.py --config configs/stage2_r9.yaml --data ~/memory_maze --out ~/runs/stage2_r9_long --lrs 3e-4 --steps 70000 --keep-every 10000 --set train.decay_start=50000`, queued by `scripts/extend_after.sh`.
+  - Commit 68281f1. 0.24 s/step, 1.4 h.
+- **Files:**
+  - `lr_0.0003/config.yaml` is the 70k config; `config_until_50000.yaml` is the original one.
+  - `log.jsonl` covers both phases. Every step appears once, with a `resumed` event at 50000.
+  - `console.log` and `console_decay.log` are the two phases' consoles.
 
 ## Training health
 - No non-finite gradients and no loss spikes.
@@ -43,6 +49,32 @@
   - **Rollout** is the best of all models so far: PSNR 21.76, LPIPS 0.201.
 - **Rollout PSNR by generated frame:** 31.75, 30.22, 27.29, 23.91, 20.70, 18.91, 17.68, 16.52 (frames 1, 2, 4, 8, 12, 16, 20, 24). The advantage sits in frames 8–24, where every model is already inventing content.
   - Whether that means less drift or a more conservative style of invention needs a second seed or more clips.
+
+## Decay to 70k
+The run was resumed from 50k with the learning rate falling linearly from 3e-4 to 0 at 70k. It had no loss spikes and no non-finite gradients; the logged learning rate follows the schedule exactly.
+
+| Step | Weights | Test loss (256 clips) | Rollout PSNR / SSIM / LPIPS | Teacher-forced PSNR / LPIPS |
+|---|---|---|---|---|
+| 50k | EMA | 0.000222 | 21.76 / 0.688 / 0.201 | 31.40 / 0.021 |
+| 60k | EMA | 0.000203 | 22.21 / 0.705 / 0.192 | 32.15 / 0.018 |
+| 70k | EMA | 0.000187 | 22.69 / 0.724 / 0.189 | 33.01 / 0.016 |
+| **70k** | **raw** | **0.000180** | **23.18 / 0.736 / 0.174** | **33.46 / 0.015** |
+
+Paired over the same 64 clips (mean ± SEM):
+
+| | Teacher-forced PSNR | Rollout PSNR |
+|---|---|---|
+| 60k − 50k (EMA) | +0.75 ± 0.03 | +0.45 ± 0.18 |
+| 70k − 60k (EMA) | +0.86 ± 0.04 | +0.47 ± 0.19 |
+| 70k − 50k (EMA) | +1.61 ± 0.05 | +0.93 ± 0.24 |
+| 70k raw − 70k EMA | +0.45 ± 0.03 | +0.50 ± 0.15 |
+
+- **The decay helped more than anything that separated the models at 50k.** Teacher-forced PSNR rose 1.6 dB; the largest gap between two models at 50k was 0.74 dB.
+- **At 70k the raw weights beat the EMA.** The EMA (0.9999, about a 10k-step average) still mixes in weights from early in the decay. Raw validation loss overtook the EMA's at about 65k. The raw weights are 0.45 dB better teacher-forced and 0.5 dB better in rollout. For decayed runs, the raw weights are the final model.
+- **The gain sits in the near frames.** Rollout PSNR at generated frames 1 / 8 / 16 / 24: 31.75 / 23.91 / 18.91 / 16.52 at 50k; 33.66 / 24.72 / 19.62 / 16.62 at 70k (EMA); 34.01 / 25.40 / 19.79 / 17.22 at 70k (raw). Far ahead, the model invents unseen content, and training does not change that much.
+- **Not converged.** Validation loss per 4k steps (raw / EMA): −4.2 / −4.3% at 40k→44k and −3.1 / −3.7% at 46k→50k under the constant learning rate, then −5 to −8% / −3 to −4% during the decay, and still −4.5 / −3.0% over the last 4k. Teacher-forced PSNR gained more in the second half of the decay than in the first. A longer constant-rate phase, branched from the 50k checkpoint, would likely help.
+- **Samples at 70k** (`step0070000_samples.png`, `step0070000_raw_samples.png`) look like those at 50k: the same invented rooms in clips 2 and 3. In clip 4 the rollout now produces red targets of the right color, but they grow far too large.
+- **Evaluate raw weights:** `python -m regdit.evaluate ~/runs/stage2_r9_long/lr_0.0003/ckpts/step0070000.pt --data ~/memory_maze/prepared/eval --clips 64 --context 8 --new 24 --steps 50 --batch 32 --save-videos 8 --raw-weights --tag raw`
 
 ## Samples (`lr_0.0003/eval/step0050000_samples.png`)
 - Geometry and camera motion are followed for all 24 frames, as in stage 1.

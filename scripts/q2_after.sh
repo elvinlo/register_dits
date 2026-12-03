@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Q2 (register memory), preliminary: once the base run's console says RUN_FINISHED, fine-tune its final checkpoint on
+# 128-frame clips in two arms that differ only in model.register_memory ("all": register-only layers see the registers
+# of every earlier frame; "window": the last 8 frames, as in training), in parallel on this GPU, then evaluate the
+# base model and both arms with scripts/memory_eval.py (error by time since the view was last seen).
+#   bash scripts/q2_after.sh <base exp> <pattern>      e.g. bash scripts/q2_after.sh stage2_r9_long FRFRFRFRFRFRFRFRFR
+# Outputs: ~/runs/q2/<arm>/ (training) and ~/q2/<name>.{npz,json} (evaluation); console ~/runs/q2_<base>.console.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+BASE=$1; PATTERN=$2
+STEPS=${STEPS:-10000}; LR=${LR:-1.0e-4}
+WAIT="$HOME/runs/${BASE}_rewarm.console"
+until grep -aq RUN_FINISHED "$WAIT" 2>/dev/null; do sleep 60; done
+source .venv/bin/activate
+CK="$HOME/runs/$BASE/lr_0.0003/last.pt"
+CON="$HOME/runs/q2_${BASE}.console"
+EV="--data $HOME/memory_maze/prepared/eval"
+{
+  echo "$(date) q2: base $CK, $STEPS steps at lr $LR"
+  for MEM in all window; do
+    python -m regdit.train configs/stage3a.yaml name="q2_${BASE}_${MEM}" run_dir="$HOME/runs/q2" init_from="$CK" \
+      model.pattern="$PATTERN" model.register_memory="$MEM" data.train="$HOME/memory_maze/prepared/train" \
+      data.val="$HOME/memory_maze/prepared/eval" train.steps="$STEPS" train.lr="$LR" train.decay_start=$((STEPS * 8 / 10)) \
+      train.keep_every=0 train.quick_eval.enabled=false > "$HOME/runs/q2_${BASE}_${MEM}.console" 2>&1 &
+  done
+  wait
+  echo "$(date) q2: fine-tunes done; evaluating"
+  python scripts/memory_eval.py "$CK" $EV --raw-weights --out "$HOME/q2/${BASE}_base_raw"
+  for MEM in all window; do
+    for W in raw ema; do
+      python scripts/memory_eval.py "$HOME/runs/q2/q2_${BASE}_${MEM}/last.pt" $EV $([ $W = raw ] && echo --raw-weights) \
+        --out "$HOME/q2/${BASE}_${MEM}_${W}"
+    done
+  done
+  for W in raw ema; do
+    python scripts/memory_eval.py --compare "$HOME/q2/${BASE}_all_${W}.npz" "$HOME/q2/${BASE}_window_${W}.npz" --labels all window
+  done
+  python scripts/memory_eval.py --compare "$HOME/q2/${BASE}_window_raw.npz" "$HOME/q2/${BASE}_base_raw.npz" --labels window base
+} >> "$CON" 2>&1
+echo RUN_FINISHED >> "$CON"

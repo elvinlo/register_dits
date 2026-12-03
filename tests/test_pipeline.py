@@ -69,6 +69,21 @@ def test_pipeline(tmp_path):
     lrs = [r["lr"] for r in log if "lr" in r and r["step"] > 6]
     assert lrs == sorted(lrs, reverse=True) and lrs[-1] < lrs[0]
     assert (run2 / "log.jsonl.bak_6").exists() and (run2 / "config_until_6.yaml").exists()
+    # re-warm the decayed run and continue (piecewise-linear schedule); early stopping on a rising EMA val loss
+    train.main(["configs/stage2_r2.yaml"] + common + ["train.resume=true", "train.steps=15", "train.log_every=1",
+                                                      "train.val_every=1", "train.lr_points=[[9, 0], [11, 3.0e-4], [13, 3.0e-4], [15, 0]]",
+                                                      "train.early_stop={start: 0, patience: 100}"])
+    log = [json.loads(l) for l in open(run2 / "log.jsonl")]
+    lr = {r["step"]: r["lr"] for r in log if "lr" in r and r["step"] > 9}
+    assert lr[10] == 0.0 and lr[12] == lr[14] == 3.0e-4 and abs(lr[15] - 1.5e-4) < 1e-12   # logged lr = lr of the step just taken
+    assert [r["event"] for r in log if r.get("event") in ("done", "resumed")] == ["done", "resumed", "done", "resumed", "done"]
+    train.main(["configs/stage2_r2.yaml"] + common + ["train.resume=true", "train.steps=40", "train.val_every=1",
+                                                      "train.lr_points=[[0, 0], [100, 0]]",   # lr 0 and a frozen EMA:
+                                                      "train.ema=1.0", "train.ema_warmup=false",  # val loss flat
+                                                      "train.early_stop={start: 0, patience: 1}"])
+    log = [json.loads(l) for l in open(run2 / "log.jsonl")]
+    stop = [r for r in log if r.get("event") == "early_stop"]
+    assert len(stop) == 1 and stop[0]["step"] == 17 and torch.load(run2 / "last.pt", map_location="cpu")["step"] == 17
     # stage 3a/3b initialise from stage 2 (same weights, wider register memory)
     for stage in ("stage3a", "stage3b"):
         train.main([f"configs/{stage}.yaml"] + common + [f"init_from={run2}/last.pt", "data.clip_len=24",
@@ -77,10 +92,10 @@ def test_pipeline(tmp_path):
     assert ck["config"]["model"]["register_memory"] == "all"
     evaluate.main([str(run2 / "last.pt"), "--clips", "4", "--context", "4", "--new", "3", "--steps", "2",
                    "--batch", "2"])
-    out = json.load(open(run2 / "eval" / "step0000009.json"))
-    assert len(out["psnr_per_frame"]) == 3 and (run2 / "eval" / "step0000009_samples.png").exists()
+    out = json.load(open(run2 / "eval" / "step0000017.json"))
+    assert len(out["psnr_per_frame"]) == 3 and (run2 / "eval" / "step0000017_samples.png").exists()
     assert len(out["tf_psnr_per_frame"]) == 3 and "copy_psnr_mean" in out and "copyprev_ssim_mean" in out
-    assert (run2 / "eval" / "step0000009_perclip.npz").exists() and out["gflops_per_frame_step"] > 0
+    assert (run2 / "eval" / "step0000017_perclip.npz").exists() and out["gflops_per_frame_step"] > 0
 
 
 def test_lr_schedule():
@@ -89,3 +104,7 @@ def test_lr_schedule():
     tc["decay_start"] = 60
     assert train.lr_schedule(59, tc) == 1.0 and train.lr_schedule(60, tc) == 1.0
     assert abs(train.lr_schedule(80, tc) - 0.5) < 1e-9 and train.lr_schedule(100, tc) == 0.0
+    tc["lr_points"] = [[100, 0.0], [110, 1.0], [150, 1.0], [170, 0.0]]       # re-warm a decayed run, decay again
+    assert train.lr_schedule(100, tc) == 0.0 and abs(train.lr_schedule(105, tc) - 0.5) < 1e-9
+    assert train.lr_schedule(130, tc) == 1.0 and abs(train.lr_schedule(160, tc) - 0.5) < 1e-9
+    assert train.lr_schedule(170, tc) == 0.0 and train.lr_schedule(200, tc) == 0.0

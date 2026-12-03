@@ -13,6 +13,7 @@ log, config, metric and sample except checkpoints, which stay on the GPU instanc
 | Stage 2 r6 | 2026-12-03 | 18 layers, 48.7M, 6 of 9 register-only | 50k steps, seed 0 | Rollout PSNR 21.44, teacher-forced 31.60, test loss 0.000218. Between the two stage 1 seeds. | [stage2_r6_long](stage2_r6_long/) |
 | Stage 2 r8 | 2026-12-03 | 18 layers, 48.7M, 8 of 9 register-only (one full cross-frame layer) | 50k steps, seed 0 | Best at 50k: teacher-forced 31.96 (above both stage 1 seeds), rollout 21.69, test loss 0.000209, at 56% of stage 1's compute. | [stage2_r8_long](stage2_r8_long/) |
 | Stage 2 r9 | 2026-12-03 | 18 layers, 48.7M, all 9 register-only (no patch attention across frames) | 50k steps, seed 0 | Rollout PSNR 21.76 (best so far), teacher-forced 31.40, test loss 0.000222, at half of stage 1's compute. | [stage2_r9_long](stage2_r9_long/) |
+| Stage 1 without registers | 2026-12-03 | 18 layers, 48.7M, standard pattern, 0 registers | 50k steps, seed 0 | Rollout PSNR 21.36, teacher-forced 31.52, test loss 0.000204: between the two stage 1 seeds, so stage 1 does not need its registers. 4.61 GFLOPs per frame. | [stage1_noreg_long](stage1_noreg_long/) |
 
 Conventions:
 - Metrics are on held-out Memory Maze eval trajectories, using EMA weights.
@@ -32,7 +33,7 @@ Conventions:
 | r6 | 6 of 9 | 3.51 | 0.000218 | 21.44 / 0.212 | 31.60 | pending |
 | r8 | 8 of 9 | 2.94 | 0.000209 | 21.69 / 0.203 | 31.96 | 0.000168 / 23.22 / 33.99 |
 | r9 | 9 of 9 | 2.65 | 0.000222 | 21.76 / 0.201 | 31.40 | 0.000180 / 23.18 / 33.46 |
-| stage 1 without registers | — | 4.61 | running | | | |
+| Stage 1 without registers | 0 of 9, no registers | 4.61 | 0.000204 | 21.36 / 0.205 | 31.52 | pending |
 
 Paired teacher-forced PSNR against stage 1 seed 0 (mean ± SEM over clips):
 
@@ -44,11 +45,13 @@ Paired teacher-forced PSNR against stage 1 seed 0 (mean ± SEM over clips):
 | r8 | +0.74 ± 0.06 |
 | r9 | +0.18 ± 0.06 |
 | Stage 1 seed 1 (seed spread) | +0.59 ± 0.05 |
+| Stage 1 without registers | +0.30 ± 0.05 |
 
 - **No breaking point up to 9 of 9.** Every variant lies within, or near, the spread of the two stage 1 seeds.
   - That holds even r9, where history reaches a frame only through its 8 registers.
   - The differences between variants do not follow the number of register-only layers. With one seed per variant, they cannot be ranked.
 - **The register path is used once it has enough layers.** Feeding the R layers another clip's past costs little in r2 and r4 (+1 to +28%), but +136 to +394% in r6, +200 to +427% in r8 and +147 to +544% in r9. In r9 that is as much as the X path costs stage 1. In r8 the single X layer carries about as much as the registers (`x_swap` +113 to +523%). Between 4 and 6 register-only layers, the model switches from mostly bypassing the registers to relying on them, and quality does not suffer.
+- **Stage 1 does not need its registers.** Without them, it lies between the two stage 1 seeds (teacher-forced +0.30 ± 0.05 dB vs seed 0) at 12% less compute. The register path in r6–r9 is therefore a route the R layers create, not one stage 1 was already using.
 - **Rollout PSNR** cannot tell any model apart. r9's +0.69 ± 0.24 over seed 0 is the largest difference.
 - **Edge content:** in quick evaluations at 30k–40k, r4, r6 and r9 moved a pink patch seen at the frame edge into the middle of the frame (clip 3); stage 1 did not. This is one clip only.
 - **Next:** every model is being extended 50k → 70k with a linear learning-rate decay to 0. The 70k checkpoint becomes the equal-budget comparison.

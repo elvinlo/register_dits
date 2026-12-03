@@ -1,0 +1,49 @@
+# Stage 1 without registers (50k steps)
+
+- **What:** the stage 1 model (pattern `FXFXFXFXFXFXFXFXFX`, every cross-frame layer full) with no register tokens (`model.registers=0`). 48.7M parameters, 4.61 GFLOPs per frame, against 5.25 for stage 1 with 8 registers.
+- **Question:** do registers help even when nothing forces information through them?
+- **Training:** lr 3e-4, batch 64 × 32 frames, EMA 0.9999, seed 0, 50k steps. The parameter shapes differ from stage 1 (no register embeddings), so the initialization is not identical to stage 1 seed 0.
+  - 1× A100 80 GB, 0.51 s/step, 7.2 h, 53 GB peak memory.
+- **Where:** tnr-1, `~/runs/stage1_noreg_long/lr_0.0003/`. Checkpoints stay there.
+- **Command:** `python scripts/baseline.py --config configs/stage1_noreg.yaml --data ~/memory_maze --out ~/runs/stage1_noreg_long --lrs 3e-4 --steps 50000 --keep-every 10000`
+- **Code:** commit ec6584c, clean tree.
+
+## Training health
+- No non-finite gradients and no loss spikes.
+- Gradient-norm maxima are like stage 1's: two bursts at 5.3k and 6.5k, then below 0.01.
+- **Not converged:** the validation loss per 4k steps (raw / EMA) was −4.1 / −4.6% at 40k→44k and −6.0 / −4.0% at 46k→50k.
+
+## Full evaluations (64 held-out clips, 8 context → 24 generated frames, 50 DDIM steps, EMA weights)
+
+| Step | Test loss (256 clips) | Rollout PSNR / SSIM / LPIPS | Teacher-forced PSNR / LPIPS |
+|---|---|---|---|
+| 10k | 0.000493 | 17.87 / 0.578 / 0.294 | 22.50 / 0.112 |
+| 20k | 0.000315 | 19.56 / 0.621 / 0.249 | 28.39 / 0.034 |
+| 30k | 0.000259 | 20.32 / 0.645 / 0.226 | 29.85 / 0.026 |
+| 40k | 0.000227 | 20.93 / 0.663 / 0.213 | 30.74 / 0.021 |
+| **50k** | **0.000204** | **21.36 / 0.679 / 0.205** | **31.52 / 0.018** |
+| copy baselines | | 17.27 / 0.543 / 0.300 | 21.54 / 0.122 |
+
+## Comparison at 50k (paired over the same 64 clips, mean ± SEM)
+
+| No registers minus | Teacher-forced PSNR | Rollout PSNR | Rollout LPIPS |
+|---|---|---|---|
+| stage 1, seed 0 | +0.30 ± 0.05 | +0.29 ± 0.22 | −0.01 ± 0.01 |
+| stage 1, seed 1 | −0.29 ± 0.06 | −0.00 ± 0.21 | −0.01 ± 0.01 |
+| r2 | +0.37 ± 0.05 | +0.50 ± 0.23 | −0.01 ± 0.01 |
+| r8 | −0.44 ± 0.06 | −0.33 ± 0.23 | +0.00 ± 0.01 |
+| r9 | +0.12 ± 0.06 | −0.40 ± 0.23 | +0.00 ± 0.01 |
+
+- **Registers do not help stage 1.** Without them, the model lies between the two stage 1 seeds on every measure, and its test loss (0.000204) is between theirs (0.000214 and 0.000198).
+- It saves 12% of the compute per frame.
+- **For Q1 this means** the register-only models are not just "stage 1 with useful registers". Stage 1 does not need its registers. The R layers create a use for them.
+
+## Samples (`lr_0.0003/eval/step0050000_samples.png`)
+Compared side by side with stage 1 seed 0 on the same clips:
+- **Geometry and camera motion** are followed for all 24 frames, as in every model.
+- **Invented content:** in clip 1 both invent the same maroon room. Elsewhere they diverge: in clip 3, the model without registers recolors the yellow block salmon and invents a blue maze, where stage 1 invents brown walls.
+- **Edge content:** in clip 3, the pale green patch at the right edge of the context becomes a large green ball at the bottom of frames 2–3. Stage 1 seed 0 does not do this; r8 and r9 do it too, at 50k and 70k.
+- **Small targets** are lost in rollouts, as in stage 1 (clip 0: blue targets).
+
+## Diagnostics (`diagnostics/step50000/`)
+Running.

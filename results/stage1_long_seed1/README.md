@@ -29,10 +29,18 @@ No non-finite gradients and no loss spikes. The EMA validation loss still fell 5
 
 The seed effect on teacher-forced PSNR is clearly larger than the evaluation noise. Differences of about half a dB between single runs should therefore not be read as architecture effects.
 
-## Diagnostics (`diagnostics/step20000/`; final checkpoint in `diagnostics/step50000/`)
-Rise in v-MSE at 20k, for noise 0.2 / 0.5 / 0.8:
-- `x_past_reg`: +4.6 / +3.8 / +2.3%
-- `x_past_patch`: +14 / +37 / +104%
-- `x_swap`: +54 / +214 / +374%
+## Diagnostics (`diagnostics/step20000/`, `diagnostics/step50000/`)
+Rise in v-MSE when a path is cut, for noise 0.2 / 0.5 / 0.8:
 
-The same picture as seed 0.
+| Cut | 20k | 50k | seed 0 at 50k |
+|---|---|---|---|
+| `x_past_reg` | +4.6 / +3.8 / +2.3% | +5.9 / +4.2 / +2.4% | +14 / +12 / +6% |
+| `x_past_patch` | +14 / +37 / +104% | +21 / +63 / +165% | +29 / +64 / +147% |
+| `x_swap` | +54 / +214 / +374% | +194 / +445 / +540% | +210 / +448 / +476% |
+
+- The reliance on past patches and on a correct history matches seed 0.
+- The reliance on past registers differs between seeds by more than a factor of two, so differences of that size between models are not meaningful.
+- **Probes at 50k** (best layer, test R²; lags 0 / 1 / 4 / 8 / 16):
+  - pose: registers 1.00 / 0.78 / 0.84 / 0.74 / 0.46; patches 0.84 / 0.85 / 0.69 / 0.52 / 0.34.
+  - thumbnail: registers 0.87 / 0.79 / 0.62 / 0.42 / 0.20; patches 0.83 / 0.73 / 0.48 / 0.28 / 0.19.
+  - Within about 0.05 of seed 0, r2 and r4.

@@ -1,0 +1,29 @@
+{
+ "ckpt": "/home/ubuntu/runs/stage2_r6_long/lr_0.0003/ckpts/step0050000.pt",
+ "step": 50000,
+ "pattern": "FXFRFRFRFXFRFRFRFX",
+ "registers": 8,
+ "window": 8,
+ "register_memory": "window",
+ "args": {
+  "ckpt": "/home/ubuntu/runs/stage2_r6_long/lr_0.0003/ckpts/step0050000.pt",
+  "data": "/home/ubuntu/memory_maze",
+  "out": "/home/ubuntu/diag/stage2_r6_long/step50000",
+  "what": "attention,probes,interventions",
+  "batch": 8,
+  "attn_clips": 256,
+  "probe_train": 2048,
+  "probe_test": 512,
+  "cut_clips": 256,
+  "device": "cuda"
+ },
+ "git_commit": "68281f1",
+ "cuts_available": [
+  "r_past",
+  "x_past_reg",
+  "x_past_patch",
+  "r_skip",
+  "r_swap",
+  "x_swap"
+ ]
+}

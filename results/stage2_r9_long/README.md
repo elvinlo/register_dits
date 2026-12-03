@@ -51,5 +51,19 @@
 - **Clip 1:** after the turn, r9 invents brown walls.
 - In the quick evaluations, r9 wrongly recolored a wall at 20k (fixed by 30k). At 30k–40k it moved a pink patch from the frame edge into the middle, as r4 and r6 did.
 
-## Diagnostics
-Running on the 50k checkpoint (`diagnostics/step50000/`, added when done).
+## Diagnostics (`diagnostics/step50000/`)
+r9 has no X layers, so only the R cuts apply. Rise in v-MSE, for noise 0.2 / 0.5 / 0.8:
+
+| Cut | Effect |
+|---|---|
+| `r_past`: R layers see only their own frame | +10 / +50 / +155% |
+| `r_swap`: R layers read a different clip's past | +147 / +385 / +544% |
+| `r_skip`: R blocks removed (off-distribution) | +5074 / +5249 / +2518% |
+
+- **All of the model's use of history goes through the registers.** A wrong past through the R layers costs as much as a wrong past through the X layers costs stage 1 (+194 to +540%, `x_swap`).
+- **Attention routing:** the R layers send 40–87% of their attention to past registers, the rest to the current frame's registers.
+- **Probes** (best layer, test R², lags 0 / 1 / 4 / 8 / 16):
+  - pose: registers 0.63 / 0.88 / 0.79 / 0.62 / 0.39; patches 0.84 / 0.39 / 0.38 / 0.33 / 0.29.
+  - thumbnail: registers 0.86 / 0.74 / 0.52 / 0.30 / 0.19; patches 0.84 / 0.69 / 0.37 / 0.24 / 0.19.
+- **Patches know almost nothing about motion** (pose R² 0.39 at lag 1, against 0.82–0.94 in the other models). They only read their own frame's registers, while the registers hold the motion (0.88).
+- **Appearance beyond the window** (lag 16) is at the model-free baseline, as in every model.

@@ -42,5 +42,23 @@
 - **Clip 1:** after the turn, r6 keeps the dark blue walls, like stage 1 seed 1. Seed 0, r2 and r4 invent dark red walls.
 - **Small targets and edge content:** in quick evaluations at 20k–40k, r6 recolored a wall in clip 2 (fixed by 30k). In clip 3 it moved a pink patch from the frame edge into the middle; see the results index.
 
-## Diagnostics
-Running on the 50k checkpoint (`diagnostics/step50000/`, added when done).
+## Diagnostics (`diagnostics/step50000/`)
+Rise in v-MSE when an attention path is cut at inference (256 clips), for noise 0.2 / 0.5 / 0.8:
+
+| Cut | r6 | r4, for comparison |
+|---|---|---|
+| `r_past`: R layers see only their own frame | +10 / +32 / +59% | +0.5 / +0.4 / +0.6% |
+| `r_swap`: R layers read a different clip's past | **+136 / +273 / +394%** | +20 / +9 / +11% |
+| `x_past_reg`: X layers can't attend to past registers | +1.6 / +1.8 / +1.6% | +5.5 / +5 / +6% |
+| `x_past_patch`: X layers can't attend to past patches | +22 / +77 / +147% | +19 / +52 / +132% |
+| `x_swap`: X layers read a different clip's past | +176 / +460 / +474% | +474 / +582 / +474% |
+| `r_swap` + `x_swap` | +271 / +634 / +786% | +537 / +603 / +526% |
+
+- **With 6 register-only layers, the register path really carries history.**
+  - In r4, giving the R layers a wrong past cost 9–20%. In r6 it costs 136–394%, comparable to the X path.
+  - Even removing past registers outright (`r_past`) now costs 10–59%, where in r4 it cost under 1%.
+  - So between 4 and 6 register-only layers, the model switches from mostly ignoring the register path to relying on it.
+- **Attention routing:** the R layers send 70–97% of their attention to past registers, except layer 11 at 32–35%.
+- **Probes** (best layer, test R², lags 0 / 1 / 4 / 8 / 16):
+  - pose: registers 0.93 / 0.82 / 0.81 / 0.68 / 0.44; patches 0.65 / 0.94 / 0.72 / 0.50 / 0.33.
+  - thumbnail: registers 0.88 / 0.79 / 0.53 / 0.35 / 0.19; patches 0.83 / 0.74 / 0.47 / 0.26 / 0.19.

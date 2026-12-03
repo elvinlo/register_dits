@@ -32,3 +32,15 @@ Against stage 1 with the same seed, paired over clips:
 - **Seed spread:** 0.59 dB.
 
 Rollout PSNR separates no model. Details are in each folder's README.
+
+## Data repetition and overfitting check (2026-12-03)
+- **Data:** 2,900 training trajectories (one Memory Maze 9×9 archive, about 10% of the official set), each 1,001 frames in its own random maze. That gives 2.9M frames and about 2.8M distinct 32-frame clips.
+- **Repetition:** 50k steps × 64 clips = 3.2M clips drawn, so each frame is seen about 35 times, with random clip starts and fresh noise.
+- **No overfitting.** The EMA loss on 1,024 training clips and 1,024 held-out clips (held-out trajectories are different mazes), from `train_vs_eval_loss.json` in each folder:
+
+| Model | 10k (train / held-out) | 30k | 50k |
+|---|---|---|---|
+| Stage 1, seed 0 | 0.000515 / 0.000514 | 0.000269 / 0.000270 | 0.000214 / 0.000215 |
+| r4 | 0.000516 / 0.000515 | 0.000280 / 0.000281 | 0.000228 / 0.000228 |
+
+The gap is under 1% throughout, and under 2% at noise 0.2. Data size is not a limit at 50k steps.

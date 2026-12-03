@@ -29,10 +29,18 @@ The rollout PSNR SEM is about 0.4 dB at 40k–50k.
 - They look like r2's and r4's on the same clips: geometry and camera tracking are good, and newly revealed regions are invented.
 - **Small targets visible in the context are kept in teacher-forced frames, but dropped or recolored in rollouts.** The register variants show the same behavior, so it is not caused by register-only layers.
 
-## Diagnostics (`diagnostics/step20000/`; the final checkpoint is added in `diagnostics/step50000/`)
-Stage 1 has no R layers, so only the X-layer cuts apply. Rise in v-MSE at 20k, for noise 0.2 / 0.5 / 0.8:
-- `x_past_reg` (no attention to past registers): +7.5 / +8 / +5%
-- `x_past_patch` (no attention to past patches): +15 / +39 / +97%
-- `x_swap` (another clip's past): +45 / +183 / +298%
+## Diagnostics (`diagnostics/step20000/`, `diagnostics/step50000/`)
+Stage 1 has no R layers, so only the X-layer cuts apply. Rise in v-MSE when a path is cut, for noise 0.2 / 0.5 / 0.8:
 
-Even with full attention everywhere, the model reads earlier frames mostly through their patches. Their registers carry a small but real share, about 5–8%.
+| Cut | 20k | 50k |
+|---|---|---|
+| `x_past_reg`: X layers can't attend to past registers | +7.5 / +8 / +5% | +14 / +12 / +6% |
+| `x_past_patch`: X layers can't attend to past patches | +15 / +39 / +97% | +29 / +64 / +147% |
+| `x_swap`: X layers read a different clip's past | +45 / +183 / +298% | +210 / +448 / +476% |
+
+- Even with full attention everywhere, the model reads earlier frames mostly through their patches.
+- Past registers carry a real share that grows with training: +6–14% at 50k. That is more than the register path carries in r2 or r4 (`r_swap` +1–28%), where the R layers are the only cross-frame route for registers.
+- **Probes at 50k** (best layer, test R²; lags 0 / 1 / 4 / 8 / 16):
+  - pose relative to frame t−k: registers 0.99 / 0.70 / 0.78 / 0.69 / 0.45; patches 0.84 / 0.85 / 0.67 / 0.52 / 0.36.
+  - 8×8 thumbnail: registers 0.82 / 0.73 / 0.59 / 0.40 / 0.19; patches 0.82 / 0.73 / 0.51 / 0.30 / 0.19.
+  - These are nearly the same as r2's and r4's, so registers summarize pose and recent motion whether or not register-only layers exist.

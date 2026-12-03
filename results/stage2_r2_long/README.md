@@ -48,11 +48,19 @@ These look the same as r4's on the same clips, and fail in the same ways:
 - **Teacher-forced frames keep the small targets.**
 - **Rollouts bring targets back with the right color for that maze** (red in clip 3, green in clip 2), **but at the wrong place and size.** The objects grow as the camera approaches.
 
-## Diagnostics (`diagnostics/step20000/`; the final checkpoint is added in `diagnostics/step50000/`)
-Rise in v-MSE when an attention path is cut, at 20k, for noise 0.2 / 0.5 / 0.8:
-- `r_past`: +0 / +0 / +1%
-- `r_swap` (R layers read a different clip's past): +1 / +0.4 / +17%
-- `x_swap`: +47 / +174 / +274%
-- `x_past_reg`: +6 / +6 / +5%
+## Diagnostics (`diagnostics/step20000/`, `diagnostics/step50000/`)
+Rise in v-MSE when an attention path is cut at inference, for noise 0.2 / 0.5 / 0.8:
 
-As in r4, the R layers attend across frames, but nearly all history flows through the X layers.
+| Cut | 20k | 50k |
+|---|---|---|
+| `r_past`: R layers see only their own frame | +0 / +0 / +1% | +0 / +0 / +1% |
+| `r_swap`: R layers read a different clip's past | +1 / +0.4 / +17% | +3 / +1 / +28% |
+| `x_past_reg`: X layers can't attend to past registers | +6 / +6 / +5% | +7 / +6 / +4% |
+| `x_past_patch`: X layers can't attend to past patches | +14 / +37 / +97% | +22 / +61 / +147% |
+| `x_swap`: X layers read a different clip's past | +47 / +174 / +274% | +308 / +585 / +499% |
+| `r_swap` + `x_swap` | +44 / +172 / +307% | +530 / +722 / +628% |
+
+- **Same picture as r4:** history flows mostly through the X layers, and the register path matters more at high noise (+28% at u = 0.8) and later in training.
+- **Probes at 50k** (best layer, test R²; lags 0 / 1 / 4 / 8 / 16):
+  - pose relative to frame t−k: registers 1.00 / 0.81 / 0.83 / 0.75 / 0.48; patches 0.86 / 0.89 / 0.72 / 0.53 / 0.35.
+  - 8×8 thumbnail of frame t−k: registers 0.85 / 0.78 / 0.63 / 0.42 / 0.20; patches 0.83 / 0.73 / 0.50 / 0.30 / 0.19.

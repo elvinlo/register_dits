@@ -1,0 +1,28 @@
+[diagnose] /home/ubuntu/runs/stage2_r2_long/lr_0.0003/ckpts/step0050000.pt step 50000 pattern FXFXFXFRFXFXFXFRFX -> /home/ubuntu/diag/stage2_r2_long/step50000
+[attention] 18 layers -> /home/ubuntu/diag/stage2_r2_long/step50000/attention.json
+[diagnose] attention took 18 s
+[probes] features: 8192 train / 2048 test samples (80 s)
+[probes] pose done (96 s)
+[probes] thumb done (112 s)
+[probes] pose: best test R^2 over layers, by lag (0, 1, 2, 4, 8, 12, 16)
+              reg:  0.996  0.811  0.846  0.828  0.747  0.577  0.476
+            patch:  0.862  0.889  0.857  0.718  0.526  0.405  0.350
+            input:  1.000  0.132  0.134  0.114  0.069  0.049  0.040
+     input_window:  1.000  0.320  0.351  0.377  0.376  0.295  0.206
+[probes] thumb: best test R^2 over layers, by lag (0, 1, 2, 4, 8, 12, 16)
+              reg:  0.846  0.775  0.717  0.626  0.423  0.244  0.195
+            patch:  0.825  0.732  0.639  0.502  0.298  0.212  0.189
+            input:  1.000  0.704  0.487  0.300  0.216  0.195  0.181
+     input_window:  1.000  1.000  1.000  1.000  0.735  0.269  0.208
+[diagnose] probes took 112 s
+[interventions] traced vs model forward: rel diff 2.30e-07
+             none: u=0.2: 0.00496 (+0.0%) u=0.5: 0.00244 (+0.0%) u=0.8: 0.00491 (+0.0%)
+           r_past: u=0.2: 0.00496 (+0.0%) u=0.5: 0.00244 (+0.0%) u=0.8: 0.00497 (+1.2%)
+           r_swap: u=0.2: 0.00510 (+2.8%) u=0.5: 0.00246 (+1.1%) u=0.8: 0.00630 (+28.3%)
+           r_skip: u=0.2: 0.22321 (+4401.4%) u=0.5: 0.05836 (+2295.7%) u=0.8: 0.03791 (+671.8%)
+       x_past_reg: u=0.2: 0.00531 (+7.0%) u=0.5: 0.00259 (+6.4%) u=0.8: 0.00510 (+3.8%)
+     x_past_patch: u=0.2: 0.00607 (+22.3%) u=0.5: 0.00393 (+61.3%) u=0.8: 0.01212 (+146.8%)
+           x_swap: u=0.2: 0.02021 (+307.6%) u=0.5: 0.01669 (+585.0%) u=0.8: 0.02940 (+498.5%)
+    r_swap+x_swap: u=0.2: 0.03126 (+530.4%) u=0.5: 0.02002 (+722.1%) u=0.8: 0.03575 (+627.8%)
+[diagnose] interventions took 496 s
+DIAG_FINISHED

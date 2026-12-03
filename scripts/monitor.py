@@ -44,7 +44,7 @@ def report(run: Path, window: int) -> dict:
         print("  no training steps logged yet")
         return out
     last = tr[-1]
-    recent = tr[-10:]
+    recent = [r for r in tr if r["step"] > 1][-10:] or tr[-1:]   # step 1 includes one-off compilation time
     sps = sorted(r["sec_per_step"] for r in recent)[len(recent) // 2]
     eta_h = (total - last["step"]) * sps / 3600
     print(f"  progress  step {last['step']}/{total} ({100 * last['step'] / total:.1f}%) | {sps:.2f} s/step | "

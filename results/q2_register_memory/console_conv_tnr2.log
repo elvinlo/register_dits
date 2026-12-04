@@ -1,0 +1,15 @@
+Fri Dec  4 12:24:37 UTC 2026 q2: base /home/ubuntu/runs/q2/stage2_r9_conv_base.pt (copied from ~/runs/stage2_r9_conv/lr_0.0003/last.pt, step 240000), 30000 steps at lr 1.0e-4, eval targets t >= 65, weights raw, arms window
+Fri Dec  4 12:34:11 UTC 2026 q2 arms restarted at 18000 steps (30000 would end after ~11:30 EST at 0.56 s/step)
+Fri Dec  4 12:34:22 UTC 2026 q2: base /home/ubuntu/runs/q2/stage2_r9_conv_base.pt (copied from ~/runs/stage2_r9_conv/lr_0.0003/last.pt, step 240000), 18000 steps at lr 1.0e-4, eval targets t >= 65, weights raw, arms window
+Fri Dec  4 13:00:32 UTC 2026 q2 arm window extended 18000 -> 25000 steps, resumed from last.pt at 5000 (decay 20000 -> 25000)
+Fri Dec  4 13:00:36 UTC 2026 q2: base /home/ubuntu/runs/q2/stage2_r9_conv_base.pt (copied from ~/runs/stage2_r9_conv/lr_0.0003/last.pt, step 240000), 25000 steps at lr 1.0e-4, eval targets t >= 65, weights raw, arms window
+Fri Dec  4 14:39:02 UTC 2026 q2: fine-tunes done; evaluating
+[memory_eval] t=80/127
+[memory_eval] t=96/127
+[memory_eval] t=112/127
+  first  frames  13797 clips  256 | u0.2: vmse 0.00273 psnr 42.42 u0.5: vmse 0.00100 psnr 39.94 u0.8: vmse 0.00092 psnr 38.49
+  1-8    frames    170 clips  127 | u0.2: vmse 0.00323 psnr 41.68 u0.5: vmse 0.00120 psnr 39.08 u0.8: vmse 0.00107 psnr 37.50
+  9-32   frames     90 clips   18 | u0.2: vmse 0.00297 psnr 42.07 u0.5: vmse 0.00109 psnr 39.66 u0.8: vmse 0.00096 psnr 38.09
+  33-63  frames    599 clips   61 | u0.2: vmse 0.00272 psnr 42.40 u0.5: vmse 0.00097 psnr 39.94 u0.8: vmse 0.00088 psnr 38.46
+  64+    frames   1472 clips  123 | u0.2: vmse 0.00271 psnr 42.53 u0.5: vmse 0.00100 psnr 39.99 u0.8: vmse 0.00103 psnr 38.49
+RUN_FINISHED

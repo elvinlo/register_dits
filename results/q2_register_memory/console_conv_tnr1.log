@@ -1,0 +1,23 @@
+Fri Dec  4 12:22:31 UTC 2026 q2: base /home/ubuntu/runs/q2/stage2_r9_conv_base.pt (copied from ~/runs/stage2_r9_conv/lr_0.0003/last.pt, step 240000), 30000 steps at lr 1.0e-4, eval targets t >= 65, weights raw, arms 16
+Fri Dec  4 12:33:59 UTC 2026 q2 arms restarted at 18000 steps (30000 would end after ~11:30 EST at 0.56 s/step)
+Fri Dec  4 12:34:24 UTC 2026 q2: base /home/ubuntu/runs/q2/stage2_r9_conv_base.pt (copied from ~/runs/stage2_r9_conv/lr_0.0003/last.pt, step 240000), 18000 steps at lr 1.0e-4, eval targets t >= 65, weights raw, arms 16
+Fri Dec  4 13:10:35 UTC 2026 q2 arm 16 extended 18000 -> 25000 steps, resumed from last.pt at 5000 (decay 20000 -> 25000)
+Fri Dec  4 13:10:38 UTC 2026 q2: base /home/ubuntu/runs/q2/stage2_r9_conv_base.pt (copied from ~/runs/stage2_r9_conv/lr_0.0003/last.pt, step 240000), 25000 steps at lr 1.0e-4, eval targets t >= 65, weights raw, arms 16
+Fri Dec  4 14:33:32 UTC 2026 q2: fine-tunes done; evaluating
+[memory_eval] t=80/127
+[memory_eval] t=96/127
+[memory_eval] t=112/127
+  first  frames  13797 clips  256 | u0.2: vmse 0.00277 psnr 42.35 u0.5: vmse 0.00100 psnr 39.93 u0.8: vmse 0.00091 psnr 38.49
+  1-8    frames    170 clips  127 | u0.2: vmse 0.00329 psnr 41.60 u0.5: vmse 0.00121 psnr 38.98 u0.8: vmse 0.00106 psnr 37.44
+  9-32   frames     90 clips   18 | u0.2: vmse 0.00302 psnr 42.00 u0.5: vmse 0.00110 psnr 39.60 u0.8: vmse 0.00097 psnr 38.09
+  33-63  frames    599 clips   61 | u0.2: vmse 0.00276 psnr 42.33 u0.5: vmse 0.00098 psnr 39.91 u0.8: vmse 0.00088 psnr 38.44
+  64+    frames   1472 clips  123 | u0.2: vmse 0.00275 psnr 42.46 u0.5: vmse 0.00101 psnr 39.97 u0.8: vmse 0.00103 psnr 38.49
+[memory_eval] t=80/127
+[memory_eval] t=96/127
+[memory_eval] t=112/127
+  first  frames  13797 clips  256 | u0.2: vmse 0.00275 psnr 42.38 u0.5: vmse 0.00100 psnr 39.91 u0.8: vmse 0.00090 psnr 38.50
+  1-8    frames    170 clips  127 | u0.2: vmse 0.00325 psnr 41.64 u0.5: vmse 0.00122 psnr 39.01 u0.8: vmse 0.00105 psnr 37.57
+  9-32   frames     90 clips   18 | u0.2: vmse 0.00300 psnr 42.02 u0.5: vmse 0.00109 psnr 39.59 u0.8: vmse 0.00098 psnr 37.96
+  33-63  frames    599 clips   61 | u0.2: vmse 0.00274 psnr 42.37 u0.5: vmse 0.00097 psnr 39.92 u0.8: vmse 0.00088 psnr 38.46
+  64+    frames   1472 clips  123 | u0.2: vmse 0.00272 psnr 42.49 u0.5: vmse 0.00101 psnr 39.96 u0.8: vmse 0.00103 psnr 38.46
+RUN_FINISHED

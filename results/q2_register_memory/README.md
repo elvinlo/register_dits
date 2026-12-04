@@ -1,4 +1,91 @@
-# Q2: can registers kept beyond the window serve as memory? (preliminary, from r9 at 140k)
+# Q2: can registers kept beyond the window serve as memory?
+
+**Answer from this experiment: no.** Starting from r9 trained to near convergence, letting the register-only (R) layers see the registers of the last 16 frames instead of 8 brings no gain on revisits beyond the 8-frame window's reach. After 25k steps of fine-tuning the 16-frame arm matches the 8-frame control everywhere, to within about 1% v-MSE, and is no better on far revisits than on first visits (difference-in-differences +0.1 ± 0.3 points at noise 0.2). The preliminary run (below) gave the same answer with a larger window and a less converged base.
+
+## Setup (main run)
+
+- **Question:** r9 (`FRFRFRFRFRFRFRFRFR`) routes all history through its 8 registers per frame. Its R layers see the registers of the last 8 frames, so chained over 9 R layers the history reaches back at most 9 × 7 = 63 frames. With a 16-frame register window it reaches 9 × 15 = 135 frames, more than a whole 128-frame clip. Does the model then predict a view better when it returns to it after more than 63 frames?
+- **Base:** r9 trained toward convergence, raw weights at 240k ([stage2_r9_conv](../stage2_r9_conv/)). A converged base means the control arm should barely move, so any difference between the arms comes from the register window, not from more training.
+- **Two fine-tuning arms, identical except `model.register_memory`** (`configs/stage3a.yaml` via `scripts/q2_after.sh`, one arm per A100):
+  - 128-frame clips, batch 16, lr 1e-4, warm-up 1k, constant to 20k, linear decay to 0 at 25k, EMA 0.999. 0.24–0.28 s/step.
+  - **16** (tnr-1): R layers see the registers of the last 16 frames (`model.register_memory=16`; added in commit 7a62f4f).
+  - **window** (tnr-2): R layers see the last 8 frames, as in pre-training. This arm controls for the extra training and the longer clips.
+  - The user chose a 16-frame window over "all earlier frames" (the preliminary run's arm) and asked for more than 10k fine-tuning steps, since nobody knew how long adapting to a longer register context would take.
+- **Evaluation** (`scripts/memory_eval.py --t-min 65`, raw weights): 256 held-out 128-frame clips. For each target frame t ≥ 65, frames 0..t−1 are clean and frame t is noised to level 0.2 / 0.5 / 0.8. Per-frame v-MSE is grouped by the gap since the agent last saw the same view in a separate earlier visit (position within 0.5 maze units, heading within 45°).
+  - Only t ≥ 65 is evaluated: fine-tuning keeps a clean prefix of 65–127 frames (see the preliminary section), so shorter clean histories are off-distribution.
+  - Buckets at t ≥ 65: first visit 13,797 frames; gap 1–8: 170; 9–32: 90; 33–63: 599; **64+: 1,472 frames in 123 clips** (beyond the 8-frame arm's reach, within the 16-frame arm's).
+- **Files:**
+  - `eval_conv/`: memory_eval outputs `stage2_r9_conv_{base,16,window}_raw.{npz,json}`, plus the extra evaluations below.
+  - `arms_conv/{16,window}/`: fine-tuning logs, configs, consoles, and `q2_extend.sh`; `aborted30k/` holds the logs of the first, aborted launch.
+  - `console_conv_tnr1.log`, `console_conv_tnr2.log`: the Q2 driver's consoles.
+  - `q2_conv_error_by_gap.png`: `python scripts/plot_q2.py --root results/q2_register_memory/eval_conv --base stage2_r9_conv --arm 16 --out results/q2_register_memory/q2_conv_error_by_gap`.
+
+### Decision log (made while the user was asleep, as delegated)
+
+1. 07:22 EST: launched both arms at 30,000 steps.
+2. About 1.2k steps later: restarted both at 18,000 steps, to be sure of finishing before the deadline. The speed estimate behind this (0.56–0.58 s/step) was wrong: it was the console's running average, which includes the ~80 s compile. The aborted logs are in `arms_conv/*/aborted30k/`.
+3. Measured speed was about 0.24–0.35 s/step, so both arms were extended to 25,000 steps by resuming from their 5k checkpoints with `STEPS=25000 EXTRA=train.resume=true` (`arms_conv/*/q2_extend.sh`). Before 5k the learning rate is a constant 1e-4 under either schedule, so this is the same as a 25k launch. `log.jsonl` shows one `resumed` event at 5000 with `steps: 25000, decay_start: 20000`.
+4. Kept 25k rather than extending again: by 10k the 16-frame arm's raw validation loss had already matched the control's (table below).
+5. After the main result, ran two extra evaluations (no training): the 16-frame arm with its register window cut back to 8 frames at inference, and EMA weights for both arms.
+
+## Adaptation: the 16-frame arm catches up by 8–10k steps
+
+Validation loss (64 clips of 128 frames, ×10⁻⁴, raw / EMA):
+
+| Step | 16 | window | 16 vs window (raw / EMA) |
+|---|---|---|---|
+| 2k | 1.189 / 1.088 | 1.143 / 1.035 | +4.0 / +5.2% |
+| 4k | 1.160 / 1.060 | 1.138 / 1.034 | +2.0 / +2.5% |
+| 6k | 1.161 / 1.052 | 1.151 / 1.034 | +0.8 / +1.7% |
+| 8k | 1.148 / 1.045 | 1.146 / 1.029 | +0.2 / +1.5% |
+| 10k | 1.146 / 1.035 | 1.148 / 1.025 | −0.1 / +1.0% |
+| 14k | 1.144 / 1.035 | 1.140 / 1.025 | +0.4 / +1.0% |
+| 20k | 1.151 / 1.025 | 1.151 / 1.020 | +0.0 / +0.5% |
+| 25k (decayed) | 0.991 / 0.992 | 0.987 / 0.987 | +0.4 / +0.5% |
+
+- **Fully adapted.** The raw gap closes by 8–10k steps and stays within ±0.4% for the remaining 15k; the EMA gap lags, as the EMA averages older weights, and ends at +0.5%.
+- **The control arm moved little.** Its constant-rate validation loss was flat (1.13–1.15 from 2k to 20k); the final drop is the decay. On the memory evaluation the base is 0–1.6% worse than the control on first visits and far revisits (table below), against about 2% at every noise level for the preliminary run's 140k base.
+- **Training health:** no non-finite gradients and no Tracebacks on either arm; gradient norm about 0.001 throughout.
+
+## Result (targets t ≥ 65, raw weights, mean ± SEM over clips)
+
+![error by gap](q2_conv_error_by_gap.png)
+
+v-MSE relative to the "window" arm:
+
+| Gap since last visit | 16, noise 0.2 / 0.5 / 0.8 | base (no fine-tune), noise 0.2 / 0.5 / 0.8 |
+|---|---|---|
+| first visit | +0.8 ± 0.1 / +0.6 ± 0.1 / −0.4 ± 0.2% | +1.5 / +0.2 / +0.0% |
+| 1–8 | +0.9 ± 0.5 / +1.4 ± 1.2 / −1.9 ± 2.1% | +1.9 / +2.5 / +1.6% |
+| 9–32 | +1.4 ± 0.6 / +2.7 ± 1.4 / +4.5 ± 2.7% | +2.0 / +1.7 / −0.8% |
+| 33–63 | +0.6 ± 0.3 / +0.9 ± 0.6 / −0.1 ± 0.6% | +1.6 / +1.2 / +0.1% |
+| **64+** (beyond the 8-frame reach) | **+0.9 ± 0.2 / +0.4 ± 0.4 / +0.8 ± 0.6%** | +1.6 / +0.1 / −0.4% |
+
+**Difference-in-differences** (per clip: mean log ratio 16/window on the far-revisit frames minus that on first-visit frames, in the same clip; then mean ± SEM over clips). Memory use would make this negative.
+
+| | noise 0.2 | noise 0.5 | noise 0.8 |
+|---|---|---|---|
+| 64+ − first (123 clips) | +0.09 ± 0.25 | +0.10 ± 0.47 | +1.50 ± 0.65 |
+| 33–63 − first (61 clips) | −0.13 ± 0.28 | +0.11 ± 0.57 | +0.05 ± 0.72 |
+| Preliminary ("all" vs window, 140k base): 64+ − first | −0.72 ± 0.39 | −0.68 ± 0.69 | −0.50 ± 1.04 |
+
+- **No sign that the extra registers are used as memory.** On far revisits the 16-frame arm is as close to the control as on first visits. At noise 0.2 the data rule out a far-revisit benefit larger than about 0.4% (2 SEM); at noise 0.8, where the model has to rely most on context, the 16-frame arm is if anything slightly worse on far revisits (+1.5 ± 0.65 points, 2.3 SEM).
+- **The 16-frame window costs almost nothing.** The arm is 0.6–0.8% worse than the control on first visits at noise 0.2 and 0.5 and 0.4% better at noise 0.8, against 4–13% worse for the preliminary "all" arm. So the cost seen in the preliminary run was mostly incomplete adaptation and the unconverged base, not the longer register window itself.
+- **The preliminary run's small negative difference-in-differences** (−0.5 to −0.7 points, under 2 SEM) does not replicate here.
+- **Revisits are not easier even for the control.** In the control arm, v-MSE on 64+ revisits (0.00271 / 0.00100 / 0.00103) is about the same as on first visits (0.00273 / 0.00100 / 0.00092) and higher at noise 0.8. So in these clips there is little measurable headroom for memory at this evaluation: with clean recent frames, the next frame is predictable mostly from the last few frames.
+
+EXTRA_EVALS_PLACEHOLDER
+
+## What this does and does not show
+
+- **Shows:** for r9 on Memory Maze, with targets that have a clean history of 65+ frames, widening the register window from 8 to 16 frames (chained reach 63 → 135 frames) and fine-tuning 25k steps until the validation loss has adapted gives no measurable improvement on revisits beyond 63 frames, with a resolution of about 0.5% v-MSE at noise 0.2.
+- **Does not show** that registers cannot carry long-range memory:
+  - Revisit frames are 4% of targets, and the one-step denoising objective with 64+ clean frames rewards local prediction; neither the training loss nor this evaluation rewards memory specifically. A task where memory is necessary (e.g. predicting a view after a long excursion with no recent overlap, or generating many frames before the revisit) would be a stronger test.
+  - One seed per arm; one base model (r9); 8 registers per frame.
+  - The R layers are trained with diffusion forcing on 128-frame clips only; longer clips might make memory pay off.
+- **Not tested:** registers of all earlier frames from the converged base (the user ruled out further "all" runs), and patch-level memory.
+
+## Preliminary run: r9 at 140k, "all" vs "window", 10k steps
 
 - **Question:** r9 routes all history through its 8 registers per frame, and its register-only (R) layers see the registers of the last 8 frames. Chained over 9 R layers, the window reaches back at most 63 frames. If the R layers instead see the registers of *every* earlier frame (`model.register_memory: all`), does the model predict better when it returns to a view it saw more than 63 frames ago?
 - **Base:** r9 decayed at 140k (`../stage2_r9_long/`, raw weights), frozen as `~/runs/q2/stage2_r9_long_base.pt` on tnr-3.
@@ -16,7 +103,7 @@
   - `console.log`: the Q2 driver's console.
   - `q2_error_by_gap.png`: the figure (`python scripts/plot_q2.py --root results/q2_register_memory/eval --out results/q2_register_memory/q2_error_by_gap`).
 
-## Adaptation: the "all" arm has not caught up after 10k steps
+### Adaptation: the "all" arm has not caught up after 10k steps
 
 Validation loss (64 clips of 128 frames, ×10⁻⁴, raw / EMA):
 
@@ -31,7 +118,7 @@ Validation loss (64 clips of 128 frames, ×10⁻⁴, raw / EMA):
 - The gap shrinks but does not close. Any comparison below is between a fully adapted "window" arm and a partly adapted "all" arm, which favours "window" everywhere.
 - The "window" arm also improves (base → window: about −2% v-MSE on every bucket), because the 140k base was not converged.
 
-## Early targets are off-distribution for the "all" arm only
+### Early targets are off-distribution for the "all" arm only
 
 ![error by gap](q2_error_by_gap.png)
 
@@ -42,7 +129,7 @@ Validation loss (64 clips of 128 frames, ×10⁻⁴, raw / EMA):
   - The "window" arm only sees 8 frames back, so the history length makes no difference to it.
 - **Therefore only targets t ≥ 65 are compared.** All revisits with gap 64+ are in that range anyway. `memory_eval.py --compare`'s whole-clip buckets (in `console.log`) mix in the early targets and overstate the cost of "all" (+61% at noise 0.5 on first visits).
 
-## Result (targets t ≥ 65, raw weights, mean ± SEM over clips)
+### Result (targets t ≥ 65, raw weights, mean ± SEM over clips)
 
 v-MSE relative to the "window" arm:
 
@@ -61,4 +148,4 @@ v-MSE relative to the "window" arm:
 - **What this does and does not show:**
   - After 10k fine-tuning steps from an unconverged base, letting the R layers see all earlier registers costs 4–13% everywhere and buys nothing measurable on far revisits.
   - It does not show that registers cannot serve as memory. The "all" arm is still adapting (+4% validation loss), and far revisits are only 4% of frames, about 1.5k frames in 123 clips.
-- **Follow-up (running):** r9 is being trained further toward convergence (`stage2_r9_conv` on tnr-1: lr 1e-4 from 140k, decayed to 0 at 240k). Q2 is then repeated from that checkpoint with targets t ≥ 65 only (`T_MIN=65 WEIGHTS=raw bash scripts/q2_after.sh stage2_r9_conv ...`). From a converged base, the "window" arm should barely move, so any gain of the "all" arm is due to the longer register window.
+- **Follow-up (done):** repeated from r9 trained toward convergence, with a 16-frame register window and 25k steps; see the main result above.

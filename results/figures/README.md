@@ -5,7 +5,5 @@
 
 Made with `python scripts/plot_runs.py --root <dir> --out results/figures/q1`.
 - `<dir>` holds `<exp>/lr_0.0003/{log.jsonl, eval/}` for each run: `results/`, or a fresh copy from the instances while runs are still training.
-- **Snapshot of 2026-12-03, 17:10 EST:**
-  - r6, r8 and r9 have finished the decay to 70k.
-  - Stage 1 seed 0, seed 1, r2 and r4 are mid-decay, so only their logs extend past 50k.
-  - Stage 1 without registers has not started its decay.
+- `--max-step` (default 70000) is the last step drawn; runs that continue past it (the 70k → 140k continuations) are cut there.
+- **Snapshot of 2026-12-03, 22:50 EST:** every run has finished the decay to 70k, and every 70k checkpoint has a raw-weight evaluation (hollow markers). Stage 1 seed 0's log already contains the start of its continuation, which `--max-step 70000` cuts off.

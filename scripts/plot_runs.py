@@ -1,6 +1,6 @@
 """Overlay training and evaluation curves of the Q1 runs (stage 1 seeds, stage 1 without registers, r2 ... r9).
 
-  python scripts/plot_runs.py --root results --out results/figures/q1
+  python scripts/plot_runs.py --root results --out results/figures/q1 [--max-step 70000]
 Reads <root>/<exp>/lr_0.0003/{log.jsonl, eval/step*.json, eval/step*_testloss.json, eval/step*_perclip.npz} and writes
   <out>_curves.png/.pdf   training loss, validation loss (EMA), test loss, teacher-forced PSNR, rollout PSNR and LPIPS
   <out>_vs_stage1.png/.pdf  the same runs relative to stage 1 seed 0: validation-loss ratio and paired per-clip PSNR
@@ -28,15 +28,20 @@ REF = "stage1_long"
 INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
 
 
+MAX_STEP = 70000            # --max-step: last step drawn (logs of runs continuing past it are cut there)
+
+
 def load(root: Path, exp: str):
     d = root / exp / "lr_0.0003"
     if not (d / "log.jsonl").exists():
         return None
-    rows = [json.loads(l) for l in open(d / "log.jsonl")]
+    rows = [r for r in (json.loads(l) for l in open(d / "log.jsonl")) if r["step"] <= MAX_STEP]
     r = dict(train=[(x["step"], x["loss_smooth"]) for x in rows if "loss_smooth" in x and x["step"] >= 500],
              val=[(x["step"], x["val_ema_loss"], x["val_loss"]) for x in rows if "val_loss" in x], ev={}, raw={})
     for f in sorted((d / "eval").glob("step???????.json")):
         s = int(f.stem[4:])
+        if s > MAX_STEP:
+            continue
         tl = d / "eval" / f"step{s:07d}_testloss.json"
         e = json.load(open(f))
         if "tf_psnr_mean" in e and tl.exists():
@@ -66,7 +71,7 @@ def style(ax, title, ylabel=None, log=False):
         ax.spines[s].set_color("#bbbbbb")
     ax.tick_params(colors=INK2, labelsize=8)
     ax.axvline(50000, color="#999999", lw=0.8, ls=":", zorder=0)
-    ax.set_xlim(0, 72000)
+    ax.set_xlim(0, MAX_STEP * 1.03)
     ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda x, _: f"{x / 1000:.0f}k"))
 
 
@@ -113,7 +118,7 @@ def curves(data, out: Path):
     for ax, base, txt in ((a[3], 21.54, "copy previous true frame 21.54"), (a[4], 17.27, "copy last context frame 17.27"),
                           (a[5], 0.300, "copy last context frame 0.300")):
         ax.axhline(base, color="#999999", lw=0.8, ls="--", zorder=0)
-        ax.text(71000, base, txt, fontsize=7, color=INK2, va="bottom", ha="right")
+        ax.text(MAX_STEP * 1.015, base, txt, fontsize=7, color=INK2, va="bottom", ha="right")
     for ax in axs[1]:
         ax.set_xlabel("training step", color=INK2)
     a[0].set_ylim(1.5, 15)
@@ -171,7 +176,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default="results")
     ap.add_argument("--out", default="results/figures/q1")
+    ap.add_argument("--max-step", type=int, default=70000)
     a = ap.parse_args()
+    global MAX_STEP
+    MAX_STEP = a.max_step
     data = {e: r for e, _, _ in RUNS if (r := load(Path(a.root), e)) is not None}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     curves(data, Path(a.out))

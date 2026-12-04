@@ -2,7 +2,7 @@
 was last seen.
 
   python scripts/memory_eval.py CKPT --data ~/memory_maze/prepared/eval --out ~/q2/<name> [--raw-weights]
-      [--register-memory all|window|N] [--clips 256 --clip-len 128 --levels 0.2 0.5 0.8]
+      [--register-memory all|window|N] [--clips 256 --clip-len 128 --levels 0.2 0.5 0.8] [--swap-older K]
   python scripts/memory_eval.py --compare A.npz B.npz [--labels a b]     # paired differences per bucket
 
 For every clip and target frame t >= --t-min, frames 0..t-1 are clean, frame t gets noise level u, and the model
@@ -12,6 +12,10 @@ view in a SEPARATE earlier visit (position within 0.5 maze units, heading within
 view does not count): "first" (no earlier visit in the clip), then gaps 1-8, 9-32, 33-63, 64+ frames. With W = 8 and
 k register-only layers, the window chains information back at most k * 7 frames (63 for r9), so the 64+ group is
 beyond reach unless the R layers see all earlier registers (register_memory="all").
+--swap-older K: for target t, the frames at lag >= K (frames 0..t-K) and their poses come from another clip (the next
+one in the set), with the same noise draws. Compared with the unswapped run, this measures how much the prediction
+depends on history at least K frames back. For r9 with an 8-frame register window and K = 64 it must not change
+anything (the chained reach is 63 frames), which checks the masking.
 Writes <out>.npz (vmse, psnr, gap, levels) and <out>.json (per-bucket means, SEM over clips).
 """
 import argparse
@@ -97,6 +101,12 @@ def run(a):
             for b0 in range(0, N, a.batch):
                 x0 = X[b0:b0 + a.batch, :t + 1].to(dev)
                 c = C[b0:b0 + a.batch, :t + 1].to(dev)
+                if a.swap_older and t - a.swap_older >= 0:
+                    other = (torch.arange(b0, b0 + len(x0)) + 1) % N
+                    n_old = t - a.swap_older + 1                      # frames 0..t-K are at lag >= K
+                    x0, c = x0.clone(), c.clone()
+                    x0[:, :n_old] = X[other, :n_old].to(dev)
+                    c[:, :n_old] = C[other, :n_old].to(dev)
                 B = len(x0)
                 u = torch.zeros(B, t + 1, device=dev)
                 u[:, t] = lev
@@ -118,6 +128,7 @@ def run(a):
     out.parent.mkdir(parents=True, exist_ok=True)
     np.savez(f"{out}.npz", vmse=vmse, psnr=psnr, gap=gap, levels=np.array(a.levels))
     res = dict(ckpt=a.ckpt, step=ck["step"], weights="raw" if a.raw_weights else "ema", register_memory=mc.get("register_memory"),
+               swap_older=a.swap_older,
                pattern=mc["pattern"], clips=N, clip_len=T, t_min=a.t_min,
                buckets=summarize(vmse, psnr, gap, a.levels, a.t_min))
     json.dump(res, open(f"{out}.json", "w"), indent=1)
@@ -158,6 +169,7 @@ def main():
     ap.add_argument("--t-min", type=int, default=8)
     ap.add_argument("--every", type=int, default=1, help="evaluate every k-th frame (plus all frames with gap >= 33)")
     ap.add_argument("--batch", type=int, default=32)
+    ap.add_argument("--swap-older", type=int, default=0, help="replace frames at lag >= K with another clip's (0: off)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--compare", nargs=2)
     ap.add_argument("--labels", nargs=2)

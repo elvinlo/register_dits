@@ -5,7 +5,7 @@
 #   e.g. bash scripts/rewarm_after.sh ~/runs/stage2_r9_long_decay.console stage2_r9_long=configs/stage2_r9.yaml
 # Each job resumes ~/runs/<exp>/lr_0.0003 from last.pt (step $FROM, default 70000, where the lr has decayed to 0) with
 # the piecewise-linear schedule FROM: 0 -> FROM+WARM: $PEAK -> HOLD: $PEAK -> TO: 0 (defaults 2000, 3e-4, 120000,
-# 140000), keeps (and fully evaluates) a checkpoint every 20k steps, and stops early if the EMA validation loss has not
+# 140000), keeps (and fully evaluates) a checkpoint every 20k steps, and stops early if neither the raw nor the EMA validation loss has
 # improved for 5 validations (10k steps) after step 80000. Console: ~/runs/<exp>_rewarm.console, ending RUN_FINISHED.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -16,7 +16,7 @@ source .venv/bin/activate
 for JOB in "$@"; do
   EXP=${JOB%%=*}; SPEC=${JOB#*=}; CONFIG=${SPEC%%+*}
   SETS=("train.lr_points=[[$FROM, 0.0], [$((FROM + WARM)), $PEAK], [$HOLD, $PEAK], [$TO, 0.0]]"
-        "train.early_stop={start: 80000, patience: 5}" "train.decay_start=null")
+        "train.early_stop={start: 80000, patience: 5, metric: either}" "train.decay_start=null")
   [ "$SPEC" != "$CONFIG" ] && IFS=+ read -r -a EXTRA <<< "${SPEC#*+}" && SETS+=("${EXTRA[@]}")
   CON="$HOME/runs/${EXP}_rewarm.console"
   STEP=$(python -c "import torch; print(torch.load('$HOME/runs/$EXP/lr_0.0003/last.pt', map_location='cpu')['step'])")

@@ -80,10 +80,10 @@ def test_pipeline(tmp_path):
     train.main(["configs/stage2_r2.yaml"] + common + ["train.resume=true", "train.steps=40", "train.val_every=1",
                                                       "train.lr_points=[[0, 0], [100, 0]]",   # lr 0 and a frozen EMA:
                                                       "train.ema=1.0", "train.ema_warmup=false",  # val loss flat
-                                                      "train.early_stop={start: 0, patience: 1}"])
+                                                      "train.early_stop={start: 0, patience: 1, metric: either}"])   # raw and EMA both flat
     log = [json.loads(l) for l in open(run2 / "log.jsonl")]
     stop = [r for r in log if r.get("event") == "early_stop"]
-    assert len(stop) == 1 and stop[0]["step"] == 17 and torch.load(run2 / "last.pt", map_location="cpu")["step"] == 17
+    assert len(stop) == 1 and stop[0]["metric"] == "either" and stop[0]["step"] == 17 and torch.load(run2 / "last.pt", map_location="cpu")["step"] == 17
     # stage 3a/3b initialise from stage 2 (same weights, wider register memory)
     for stage in ("stage3a", "stage3b"):
         train.main([f"configs/{stage}.yaml"] + common + [f"init_from={run2}/last.pt", "data.clip_len=24",

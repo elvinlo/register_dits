@@ -6,8 +6,10 @@ checkpoint with a fresh optimizer (stage 3 fine-tunes); `resume` continues this 
 (reseeded, log records after the checkpoint dropped, a "resumed" event logged). `train.decay_start` adds a linear
 learning-rate decay to 0 at `train.steps` (warmup-stable-decay). `train.lr_points` ([[step, lr], ...]) replaces that
 schedule with a piecewise-linear one, e.g. re-warming a decayed run: [[70000, 0], [72000, 3e-4], [120000, 3e-4],
-[140000, 0]]. `train.early_stop` ({start, patience}) stops when the EMA validation loss has not improved on its best
-since step `start` for `patience` validations in a row (held-out loss rising, i.e. overfitting).
+[140000, 0]]. `train.early_stop` ({start, patience, metric}) stops when the validation loss has not improved on its best
+since step `start` for `patience` validations in a row. `metric` picks the loss: "ema" (default; EMA weights), "raw", or
+"either" (stop only when neither the raw nor the EMA loss has improved on its own best: at a high constant learning
+rate the EMA of weights can get worse while the raw weights still improve).
 """
 from __future__ import annotations
 
@@ -293,7 +295,9 @@ def main(argv=None):
         write(dict(step=step, event="resumed", steps=tc["steps"], lr=tc["lr"], decay_start=tc.get("decay_start"),
                    lr_points=tc.get("lr_points")))
     es = tc.get("early_stop") or {}
-    best, stale = float("inf"), 0
+    es_on = es.get("metric", "ema")
+    assert es_on in ("ema", "raw", "either"), es_on
+    best, best_raw, stale = float("inf"), float("inf"), 0
 
     while step < tc["steps"]:
         for g in opt.param_groups:
@@ -353,13 +357,14 @@ def main(argv=None):
             write(rec, console=fmt_val(cfg["name"], rec))
             t0 += time.time() - tv                 # keep validation time out of the throughput numbers
             if es and step >= es.get("start", 0):
-                if rec["val_ema_loss"] < best:
-                    best, stale = rec["val_ema_loss"], 0
-                else:
-                    stale += 1
+                better_ema, better_raw = rec["val_ema_loss"] < best, rec["val_loss"] < best_raw
+                best, best_raw = min(best, rec["val_ema_loss"]), min(best_raw, rec["val_loss"])
+                improved = {"ema": better_ema, "raw": better_raw, "either": better_ema or better_raw}[es_on]
+                stale = 0 if improved else stale + 1
                 if stale >= es["patience"]:
                     save_ckpt(run / "last.pt", model, ema, opt, step, cfg)
-                    write(dict(step=step, event="early_stop", best_val_ema_loss=best, patience=es["patience"]))
+                    write(dict(step=step, event="early_stop", metric=es_on, best_val_ema_loss=best, best_val_loss=best_raw,
+                               patience=es["patience"]))
                     break
         if step % tc["ckpt_every"] == 0 or step == tc["steps"]:
             save_ckpt(run / "last.pt", model, ema, opt, step, cfg)

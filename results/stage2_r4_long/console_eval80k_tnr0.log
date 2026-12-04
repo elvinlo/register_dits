@@ -1,0 +1,16 @@
+===== lr_0.0003 @ 80000: test loss on 256 held-out clips =====
+===== lr_0.0003 @ 80000: generate 64 clips (8 context -> 24 frames) =====
+/usr/local/lib/python3.12/dist-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/usr/local/lib/python3.12/dist-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+[in#0/rawvideo @ 0x560f2a3a8880] Stream #0: not enough frames to estimate rate; consider increasing probesize
+{"ckpt": "/home/ubuntu/runs/stage2_r4_long/lr_0.0003/ckpts/step0080000.pt", "step": 80000, "run": "lr_0.0003", "pattern": "FXFRFXFRFXFRFXFRFX", "register_memory": "window", "clips": 64, "context": 8, "new": 24, "steps": 50, "guidance": 1.0, "ema": true, "batch": 32, "device": "cuda", "gpu": "NVIDIA A100-SXM4-80GB", "sec_per_frame_per_batch": 4.564158861835797, "gflops_per_frame_step": 4.092690432, "psnr_mean": 21.7591, "psnr_sem": 0.4398, "ssim_mean": 0.6911, "ssim_sem": 0.0131, "lpips_mean": 0.2047, "lpips_sem": 0.0124, "copy_psnr_mean": 17.2662, "copy_psnr_sem": 0.2161, "copy_ssim_mean": 0.5433, "copy_ssim_sem": 0.0074, "copy_lpips_mean": 0.3004, "copy_lpips_sem": 0.0073, "tf_psnr_mean": 32.17, "tf_psnr_sem": 0.2401, "tf_ssim_mean": 0.926, "tf_ssim_sem": 0.0027, "tf_lpips_mean": 0.0165, "tf_lpips_sem": 0.0008, "copyprev_psnr_mean": 21.5356, "copyprev_psnr_sem": 0.2168, "copyprev_ssim_mean": 0.6717, "copyprev_ssim_sem": 0.007, "copyprev_lpips_mean": 0.122, "copyprev_lpips_sem": 0.0039}
+                                PSNR mean/first/last  SSIM mean     LPIPS mean/first/last
+model rollout                    21.76 / 32.69 / 16.05      0.691       0.205 / 0.014 / 0.355
+  copy last context frame        17.27 / 21.93 / 16.49      0.543       0.300 / 0.112 / 0.346
+model teacher-forced             32.17 / 32.23 / 32.09      0.926       0.017 / 0.016 / 0.015
+  copy true previous frame       21.54 / 21.93 / 21.74      0.672       0.122 / 0.112 / 0.113
+[eval] -> /home/ubuntu/runs/stage2_r4_long/lr_0.0003/eval/step0080000.json
+{'run': 'lr_0.0003', 'step': 80000, 'test_loss_ema': 0.000193, 'test_loss_raw': 0.000215, 'ema_vmse_u0.2': 0.004345, 'ema_vmse_u0.5': 0.002188, 'ema_vmse_u0.8': 0.004648, 'psnr': 21.7591, 'ssim': 0.6911, 'lpips': 0.2047, 'psnr_first': 32.6874, 'psnr_last': 16.0547, 'copy_psnr': 17.2662, 'copy_lpips': 0.3004, 'tf_psnr': 32.17, 'tf_ssim': 0.926, 'tf_lpips': 0.0165, 'copyprev_psnr': 21.5356, 'copyprev_lpips': 0.122}
+RUN_FINISHED

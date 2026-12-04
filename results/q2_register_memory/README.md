@@ -1,6 +1,6 @@
 # Q2: can registers kept beyond the window serve as memory?
 
-**Answer from this experiment: no.** Starting from r9 trained to near convergence, letting the register-only (R) layers see the registers of the last 16 frames instead of 8 brings no gain on revisits beyond the 8-frame window's reach. After 25k steps of fine-tuning the 16-frame arm matches the 8-frame control everywhere, to within about 1% v-MSE, and is no better on far revisits than on first visits (difference-in-differences +0.1 ± 0.3 points at noise 0.2). The preliminary run (below) gave the same answer with a larger window and a less converged base.
+**Answer from this experiment: no.** Starting from r9 trained to near convergence, letting the register-only (R) layers see the registers of the last 16 frames instead of 8 brings no gain on revisits beyond the 8-frame window's reach. After 25k steps of fine-tuning the 16-frame arm matches the 8-frame control everywhere, to within about 1% v-MSE, and is no better on far revisits than on first visits (difference-in-differences +0.1 ± 0.3 points at noise 0.2). The arm does read the older registers: cutting them at inference costs 1–4%. But that cost is no larger on far revisits than on first visits, so they serve as general recent context rather than as memory of earlier views. The preliminary run (below) gave the same answer with a larger window and a less converged base.
 
 ## Setup (main run)
 
@@ -15,7 +15,7 @@
   - Only t ≥ 65 is evaluated: fine-tuning keeps a clean prefix of 65–127 frames (see the preliminary section), so shorter clean histories are off-distribution.
   - Buckets at t ≥ 65: first visit 13,797 frames; gap 1–8: 170; 9–32: 90; 33–63: 599; **64+: 1,472 frames in 123 clips** (beyond the 8-frame arm's reach, within the 16-frame arm's).
 - **Files:**
-  - `eval_conv/`: memory_eval outputs `stage2_r9_conv_{base,16,window}_raw.{npz,json}`, plus the extra evaluations below.
+  - `eval_conv/`: memory_eval outputs `stage2_r9_conv_{base,16,window}_raw.{npz,json}`, plus `16cut8_raw`, `16_ema` and `window_ema` (see below).
   - `arms_conv/{16,window}/`: fine-tuning logs, configs, consoles, and `q2_extend.sh`; `aborted30k/` holds the logs of the first, aborted launch.
   - `console_conv_tnr1.log`, `console_conv_tnr2.log`: the Q2 driver's consoles.
   - `q2_conv_error_by_gap.png`: `python scripts/plot_q2.py --root results/q2_register_memory/eval_conv --base stage2_r9_conv --arm 16 --out results/q2_register_memory/q2_conv_error_by_gap`.
@@ -76,7 +76,18 @@ v-MSE relative to the "window" arm:
 
 ## Does the 16-frame arm use registers older than 8 frames at all?
 
-Pending (running): the 16-frame arm evaluated with its register window cut back to 8 frames at inference; EMA weights of both arms.
+Two extra evaluations, no training (`eval_conv/stage2_r9_conv_16cut8_raw.*`: `memory_eval.py <16-arm last.pt> --raw-weights --register-memory window`; `eval_conv/stage2_r9_conv_{16,window}_ema.*`). v-MSE ratios at t ≥ 65, mean ± SEM over clips, noise 0.2 / 0.5 / 0.8:
+
+| | first visit | 64+ | difference-in-differences, 64+ − first (points) |
+|---|---|---|---|
+| 16 with its window cut to 8 frames, vs 16 | +1.0 ± 0.1 / +2.2 ± 0.1 / +4.0 ± 0.2% | +0.5 ± 0.3 / +1.8 ± 0.4 / +2.2 ± 0.5% | −0.39 ± 0.26 / −0.27 ± 0.47 / −1.99 ± 0.62 |
+| 16 with its window cut to 8 frames, vs window | +1.9 / +2.8 / +3.7% | +1.4 / +2.3 / +3.0% | −0.30 ± 0.32 / −0.16 ± 0.52 / −0.49 ± 0.71 |
+| 16 vs window, EMA weights | +0.6 / +0.6 / −0.2% | +0.5 / +0.2 / +1.2% | −0.02 ± 0.22 / −0.29 ± 0.49 / +1.68 ± 0.62 |
+
+- **The 16-frame arm does read the older registers.** Taking away registers 9–16 frames back at inference costs 1–4% v-MSE, most at high noise, where the model leans hardest on context.
+- **But it uses them as general recent context, not as memory of specific views.** The cut costs no more on far revisits than on first visits; if anything less (difference-in-differences negative, −2.0 ± 0.6 points at noise 0.8). A memory of earlier views would make far revisits lose the most.
+- **The control arm gets the same context another way.** Trained with only 8 frames of registers, it ends level with the 16-frame arm. So the extra reach is redundant for this objective, not unusable.
+- **EMA weights give the same result** as raw weights. The window arm's EMA and raw weights differ by at most 0.4%.
 
 ## What this does and does not show
 

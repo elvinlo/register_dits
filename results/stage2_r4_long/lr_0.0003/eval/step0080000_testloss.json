@@ -1,0 +1,13 @@
+{
+ "step": 80000,
+ "clips": 256,
+ "clip_len": 32,
+ "ema_loss": 0.000193,
+ "ema_vmse_u0.2": 0.004345,
+ "ema_vmse_u0.5": 0.002188,
+ "ema_vmse_u0.8": 0.004648,
+ "raw_loss": 0.000215,
+ "raw_vmse_u0.2": 0.004838,
+ "raw_vmse_u0.5": 0.002428,
+ "raw_vmse_u0.8": 0.005061
+}

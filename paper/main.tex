@@ -236,7 +236,9 @@ layers: r4 sits between r2 and r6, which are not worse. At 140k, after a second 
 changed (r6 and r9 were ahead of stage~1 seed 0 at 70k, not at 140k), so a single checkpoint does not rank these
 models. Rollout PSNR (22.1--23.2\,dB at 70k, 23.7--24.6 at 140k) is highest for r8 and r9 at both points, but over
 24 frames it is dominated by inventing regions never seen, and its clip-level noise is four times larger, so we read
-little into it.
+little into it. Samples (Appendix~\ref{app:samples}) show the same picture: every pattern keeps
+geometry and camera motion for 24 frames, errors start where the camera reveals unseen space, and we see no
+qualitative difference between patterns.
 
 \textbf{Is the register path actually used?} One might worry that R layers are simply ignored. We test this by
 feeding R layers the past of a different clip at inference (``R-swap'', 256 clips, 16 clean then 16 noisy frames,
@@ -522,6 +524,61 @@ earlier frames vs the window arm, 10k steps. The all-frames arm had not adapted 
 worse everywhere; its DiD (64+ minus first) was $-0.72\pm0.39$ / $-0.68\pm0.69$ / $-0.50\pm1.04$ points, under 2 SEM,
 and did not replicate in the main run. Its early targets ($t<56$) were off-distribution (+36 to +270\%), which is why
 the main run evaluates only $t\ge65$.
+
+\FloatBarrier
+\section{Samples}\label{app:samples}
+Figures~\ref{fig:samples-a}--\ref{fig:samples-70k} show rollouts on the first four of the 64 evaluation clips; the
+clips were not selected. Clips, poses and sampling noise are the same for every model, so rows can be compared
+directly. Each row starts with the last of the 8 real context frames and then shows every other generated frame. The
+colored border is part of Memory Maze's observation (it shows the color of the current target). These are four clips,
+so the observations below are impressions to guide a reader, not measurements.
+
+\textbf{Geometry and camera motion hold.} In every model and clip, walls, floor and perspective stay coherent for all
+24 frames and follow the conditioned poses through turns (e.g.\ clip~2, frames 13--17), and frames do not visibly
+blur over the rollout.
+
+\textbf{Rollouts diverge where the camera reveals unseen space, and then stay consistent with what they invented.}
+When a new corridor comes into view the models draw a plausible one with the wrong wall colors: dark-red instead of
+dark-teal walls in clip~2 (stage~1, r4, r9), pink or salmon strips instead of a light-blue wall in clip~3, and blue,
+brown or pale walls instead of green ones in clip~4. This is missing information, not poor one-step prediction: the
+teacher-forced row, which sees the true previous frames, is nearly indistinguishable from the ground truth, small
+targets included. It explains why teacher-forced PSNR (about 35\,dB) is so much higher than rollout PSNR (about
+24\,dB), and why rollout PSNR separates models poorly.
+
+\textbf{Small objects are the weak point.} The small blue floor targets of clip~1 survive about 13 frames for stage~1
+and r6, are replaced by a green strip in r4, and become a blue strip on the far wall in r9. When targets are invented,
+they usually have the maze's color (red in clip~4) but grow far too large as the camera approaches (clip~4 for
+stage~1, r6 and r9; r4 keeps them small).
+
+\textbf{No visible difference between attention patterns.} Each pattern invents different content, but we see no
+pattern that is systematically blurrier, worse at tracking motion, or worse at keeping what was in the context. At
+70k (Fig.~\ref{fig:samples-70k}) the two seeds of stage~1 invent as differently from each other (light-blue walls and
+a stray green ball vs salmon and dark-red strips) as any two patterns do, matching the quantitative finding that seed
+variation is as large as the differences between patterns. Training r9 from 140k to 240k changes its inventions (clip~4
+gains a dark-red wall) without making them more faithful, consistent with its flat rollout PSNR.
+
+\begin{figure*}[p]
+\centering
+\includegraphics[width=0.94\textwidth]{samples_140k_a.pdf}
+\caption{Rollouts on clips 1--2 (of the first four eval clips). Rows: ground truth; rollouts of stage~1, r4, r6 and r9
+at 140k and r9 at 240k (raw weights); and r9's teacher-forced frames at 140k. First column: last context frame; then
+generated frames 1, 3, \ldots, 23.}
+\label{fig:samples-a}
+\end{figure*}
+
+\begin{figure*}[p]
+\centering
+\includegraphics[width=0.94\textwidth]{samples_140k_b.pdf}
+\caption{As Fig.~\ref{fig:samples-a}, clips 3--4.}
+\label{fig:samples-b}
+\end{figure*}
+
+\begin{figure*}[p]
+\centering
+\includegraphics[width=0.94\textwidth]{samples_70k_clip3.pdf}
+\caption{Clip~3 at 70k (decayed, raw weights) for all eight Q1 models.}
+\label{fig:samples-70k}
+\end{figure*}
 
 \FloatBarrier
 \section{Paired Comparisons}\label{app:paired}

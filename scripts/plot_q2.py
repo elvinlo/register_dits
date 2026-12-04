@@ -6,8 +6,8 @@ Writes <out>.png/.pdf with two rows:
        target frames t >= --t-min (on-distribution for both arms; see results/q2_register_memory/README.md), one panel
        per noise level. The base model (no fine-tuning) relative to "window" is drawn for reference. Error bars: SEM
        over clips of the per-clip mean of log(ratio).
-  bottom: the same ratio against the target frame's position in the clip (all frames), which shows why early targets
-       are excluded.
+  bottom: the same ratio against the target frame's position in the clip (all evaluated frames; with every target
+       evaluated it shows why early targets are excluded). Symlog y axis only when some ratio exceeds 20%.
 Prints the per-bucket numbers.
 """
 import argparse
@@ -82,6 +82,8 @@ def main():
             xs, ys, es = [], [], []
             for lo, hi in zip(edges[:-1], edges[1:]):
                 m = ok & (t >= lo) & (t < hi)
+                if not m.any():                    # evaluated only from --t-min on (memory_eval.py --t-min)
+                    continue
                 r = per_clip_ratio(D["arm"]["vmse"][..., j], W["vmse"][..., j], m)
                 xs.append((lo + hi - 1) / 2)
                 ys.append(100 * (np.exp(r.mean()) - 1))
@@ -89,7 +91,9 @@ def main():
             ax2.errorbar(xs, ys, yerr=es, fmt="o-", color=COL["arm"], ms=4, capsize=2, lw=1.5)
         ax2.axvline(a.t_min - 0.5, color="#999999", lw=0.8, ls=":")
         ax2.axhline(0, color="#999999", lw=0.8)
-        ax2.set_yscale("symlog", linthresh=20)
+        if "arm" in D and max(abs(y) for y in ys) > 20:
+            ax2.set_yscale("symlog", linthresh=20)
+        ax2.set_xlim(0, T)
         ax2.set_xlabel("target frame position in the 128-frame clip", color=INK2, fontsize=8)
         if j == 0:
             ax2.set_ylabel(f"{a.arm} vs window v-MSE (%), all frames", color=INK2)

@@ -109,10 +109,54 @@
    "tf_lpips": 0.0196,
    "copyprev_psnr": 21.5356,
    "copyprev_lpips": 0.122
+  },
+  {
+   "lr": 0.0003,
+   "run": "lr_0.0003",
+   "step": 60000,
+   "test_loss_ema": 0.000195,
+   "test_loss_raw": 0.000198,
+   "ema_vmse_u0.2": 0.004405,
+   "ema_vmse_u0.5": 0.002187,
+   "ema_vmse_u0.8": 0.004663,
+   "psnr": 21.481,
+   "ssim": 0.6799,
+   "lpips": 0.2124,
+   "psnr_first": 32.7809,
+   "psnr_last": 15.9415,
+   "copy_psnr": 17.2662,
+   "copy_lpips": 0.3004,
+   "tf_psnr": 31.981,
+   "tf_ssim": 0.9222,
+   "tf_lpips": 0.0172,
+   "copyprev_psnr": 21.5356,
+   "copyprev_lpips": 0.122
+  },
+  {
+   "lr": 0.0003,
+   "run": "lr_0.0003",
+   "step": 70000,
+   "test_loss_ema": 0.000181,
+   "test_loss_raw": 0.000175,
+   "ema_vmse_u0.2": 0.004073,
+   "ema_vmse_u0.5": 0.002037,
+   "ema_vmse_u0.8": 0.004402,
+   "psnr": 21.873,
+   "ssim": 0.694,
+   "lpips": 0.2065,
+   "psnr_first": 33.7405,
+   "psnr_last": 15.8519,
+   "copy_psnr": 17.2662,
+   "copy_lpips": 0.3004,
+   "tf_psnr": 32.7532,
+   "tf_ssim": 0.9331,
+   "tf_lpips": 0.0151,
+   "copyprev_psnr": 21.5356,
+   "copyprev_lpips": 0.122
   }
  ],
  "args": {
-  "config": "/home/ubuntu/register_dits/configs/stage1.yaml",
+  "config": "configs/stage1.yaml",
   "data": "/home/ubuntu/memory_maze",
   "out": "/home/ubuntu/runs/stage1_long",
   "download": false,
@@ -122,7 +166,7 @@
   "lrs": [
    0.0003
   ],
-  "steps": 50000,
+  "steps": 70000,
   "keep_every": 10000,
   "batch": 64,
   "grad_accum": 1,
@@ -131,7 +175,9 @@
   "eval_clips": 256,
   "gen_clips": 64,
   "gen_steps": 50,
-  "set": []
+  "set": [
+   "train.decay_start=50000"
+  ]
  },
- "hours": 9.46
+ "hours": 3.87
 }

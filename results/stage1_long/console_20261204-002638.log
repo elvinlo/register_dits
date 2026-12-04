@@ -1,0 +1,17 @@
+[baseline] scripts/baseline.py --config configs/stage1.yaml --data /home/ubuntu/memory_maze --out /home/ubuntu/runs/stage1_long --lrs 3e-4 --steps 140000 --keep-every 20000 --set train.lr_points=[[70000, 0.0], [72000, 3.0e-4], [120000, 3.0e-4], [140000, 0.0]] train.early_stop={start: 80000, patience: 5} train.decay_start=null
+
+===== lr_0.0003: train 140000 steps (stage1.yaml) =====
+[train] resumed at step 70000
+[train] lr_0.0003: 48.72M params, pattern FXFXFXFXFXFXFXFXFX, device cuda, bf16 True, GFLOPs/frame 5.25
+{"step": 70000, "event": "resumed", "steps": 140000, "lr": 0.0003, "decay_start": null, "lr_points": [[70000, 0.0], [72000, 0.0003], [120000, 0.0003], [140000, 0.0]]}
+[lr_0.0003] step 70100/140000 (50.1%) | loss 0.00018 ±0.00001 [0.00016, 0.00019] smooth 0.00018 | v-mse lo/mid/hi noise 0.032/0.002/0.004 | gnorm 0.000 (max 0.000) | lr 1.5e-05 | 1.31s/it 112.4k tok/s data 1% | mem 59.4G | ETA 25.5h
+[lr_0.0003] step 70200/140000 (50.1%) | loss 0.00018 ±0.00001 [0.00016, 0.00020] smooth 0.00018 | v-mse lo/mid/hi noise 0.033/0.002/0.004 | gnorm 0.000 (max 0.001) | lr 3.0e-05 | 1.33s/it 110.5k tok/s data 1% | mem 59.4G | ETA 25.7h
+[lr_0.0003] step 70300/140000 (50.2%) | loss 0.00018 ±0.00001 [0.00017, 0.00020] smooth 0.00018 | v-mse lo/mid/hi noise 0.034/0.002/0.004 | gnorm 0.000 (max 0.001) | lr 4.5e-05 | 1.33s/it 111.1k tok/s data 0% | mem 59.4G | ETA 25.6h
+[lr_0.0003] step 70400/140000 (50.3%) | loss 0.00018 ±0.00001 [0.00016, 0.00020] smooth 0.00018 | v-mse lo/mid/hi noise 0.033/0.002/0.004 | gnorm 0.000 (max 0.001) | lr 6.0e-05 | 1.33s/it 110.7k tok/s data 0% | mem 59.4G | ETA 25.6h
+[lr_0.0003] step 70500/140000 (50.4%) | loss 0.00019 ±0.00001 [0.00017, 0.00021] smooth 0.00019 | v-mse lo/mid/hi noise 0.033/0.002/0.004 | gnorm 0.001 (max 0.001) | lr 7.5e-05 | 1.34s/it 110.4k tok/s data 1% | mem 59.4G | ETA 25.6h
+[lr_0.0003] step 70600/140000 (50.4%) | loss 0.00019 ±0.00001 [0.00017, 0.00021] smooth 0.00019 | v-mse lo/mid/hi noise 0.033/0.002/0.004 | gnorm 0.001 (max 0.001) | lr 9.0e-05 | 1.34s/it 110.4k tok/s data 0% | mem 59.4G | ETA 25.6h
+[lr_0.0003] step 70700/140000 (50.5%) | loss 0.00019 ±0.00001 [0.00017, 0.00021] smooth 0.00019 | v-mse lo/mid/hi noise 0.034/0.002/0.004 | gnorm 0.001 (max 0.001) | lr 1.0e-04 | 1.33s/it 110.5k tok/s data 0% | mem 59.4G | ETA 25.6h
+[lr_0.0003] step 70800/140000 (50.6%) | loss 0.00019 ±0.00001 [0.00017, 0.00021] smooth 0.00019 | v-mse lo/mid/hi noise 0.035/0.002/0.004 | gnorm 0.001 (max 0.001) | lr 1.2e-04 | 1.34s/it 110.3k tok/s data 1% | mem 59.4G | ETA 25.6h
+[lr_0.0003] step 70900/140000 (50.6%) | loss 0.00019 ±0.00001 [0.00018, 0.00021] smooth 0.00019 | v-mse lo/mid/hi noise 0.034/0.002/0.004 | gnorm 0.001 (max 0.001) | lr 1.3e-04 | 1.34s/it 110.4k tok/s data 0% | mem 59.4G | ETA 25.6h
+[lr_0.0003] step 71000/140000 (50.7%) | loss 0.00019 ±0.00001 [0.00018, 0.00022] smooth 0.00019 | v-mse lo/mid/hi noise 0.035/0.002/0.004 | gnorm 0.001 (max 0.001) | lr 1.5e-04 | 0.94s/it 156.9k tok/s data 1% | mem 59.4G | ETA 24.8h
+[lr_0.0003] step 71100/140000 (50.8%) | loss 0.00020 ±0.00001 [0.00018, 0.00022] smooth 0.00020 | v-mse lo/mid/hi noise 0.035/0.002/0.004 | gnorm 0.001 (max 0.001) | lr 1.6e-04 | 0.61s/it 240.8k tok/s data 1% | mem 59.4G | ETA 23.5h

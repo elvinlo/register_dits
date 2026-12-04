@@ -1,0 +1,81 @@
+Fri Dec  4 04:36:54 UTC 2026 q2: base /home/ubuntu/runs/q2/stage2_r9_long_base.pt (copied from ~/runs/stage2_r9_long/lr_0.0003/last.pt, step 140000), 10000 steps at lr 1.0e-4
+Fri Dec  4 06:02:59 UTC 2026 q2: fine-tunes done; evaluating
+[memory_eval] t=16/127
+[memory_eval] t=32/127
+[memory_eval] t=48/127
+[memory_eval] t=64/127
+[memory_eval] t=80/127
+[memory_eval] t=96/127
+[memory_eval] t=112/127
+  first  frames  28041 clips  256 | u0.2: vmse 0.00324 psnr 41.63 u0.5: vmse 0.00119 psnr 39.09 u0.8: vmse 0.00110 psnr 37.53
+  1-8    frames    337 clips  185 | u0.2: vmse 0.00415 psnr 40.62 u0.5: vmse 0.00158 psnr 37.86 u0.8: vmse 0.00142 psnr 36.24
+  9-32   frames    161 clips   26 | u0.2: vmse 0.00359 psnr 41.19 u0.5: vmse 0.00137 psnr 38.47 u0.8: vmse 0.00129 psnr 36.58
+  33-63  frames    709 clips   71 | u0.2: vmse 0.00321 psnr 41.63 u0.5: vmse 0.00116 psnr 39.12 u0.8: vmse 0.00103 psnr 37.60
+  64+    frames   1472 clips  123 | u0.2: vmse 0.00319 psnr 41.75 u0.5: vmse 0.00119 psnr 39.14 u0.8: vmse 0.00119 psnr 37.59
+[memory_eval] t=16/127
+[memory_eval] t=32/127
+[memory_eval] t=48/127
+[memory_eval] t=64/127
+[memory_eval] t=80/127
+[memory_eval] t=96/127
+[memory_eval] t=112/127
+  first  frames  28041 clips  256 | u0.2: vmse 0.00378 psnr 40.95 u0.5: vmse 0.00187 psnr 37.28 u0.8: vmse 0.00239 psnr 34.56
+  1-8    frames    337 clips  185 | u0.2: vmse 0.00478 psnr 40.00 u0.5: vmse 0.00268 psnr 35.83 u0.8: vmse 0.00335 psnr 33.21
+  9-32   frames    161 clips   26 | u0.2: vmse 0.00397 psnr 40.74 u0.5: vmse 0.00186 psnr 37.27 u0.8: vmse 0.00248 psnr 34.40
+  33-63  frames    709 clips   71 | u0.2: vmse 0.00338 psnr 41.39 u0.5: vmse 0.00139 psnr 38.42 u0.8: vmse 0.00142 psnr 36.53
+  64+    frames   1472 clips  123 | u0.2: vmse 0.00324 psnr 41.67 u0.5: vmse 0.00129 psnr 38.83 u0.8: vmse 0.00129 psnr 37.15
+[memory_eval] t=16/127
+[memory_eval] t=32/127
+[memory_eval] t=48/127
+[memory_eval] t=64/127
+[memory_eval] t=80/127
+[memory_eval] t=96/127
+[memory_eval] t=112/127
+  first  frames  28041 clips  256 | u0.2: vmse 0.00378 psnr 40.94 u0.5: vmse 0.00187 psnr 37.27 u0.8: vmse 0.00246 psnr 34.46
+  1-8    frames    337 clips  185 | u0.2: vmse 0.00475 psnr 40.02 u0.5: vmse 0.00266 psnr 35.87 u0.8: vmse 0.00335 psnr 33.19
+  9-32   frames    161 clips   26 | u0.2: vmse 0.00397 psnr 40.73 u0.5: vmse 0.00188 psnr 37.21 u0.8: vmse 0.00254 psnr 34.32
+  33-63  frames    709 clips   71 | u0.2: vmse 0.00338 psnr 41.39 u0.5: vmse 0.00138 psnr 38.42 u0.8: vmse 0.00143 psnr 36.52
+  64+    frames   1472 clips  123 | u0.2: vmse 0.00324 psnr 41.66 u0.5: vmse 0.00129 psnr 38.82 u0.8: vmse 0.00129 psnr 37.13
+[memory_eval] t=16/127
+[memory_eval] t=32/127
+[memory_eval] t=48/127
+[memory_eval] t=64/127
+[memory_eval] t=80/127
+[memory_eval] t=96/127
+[memory_eval] t=112/127
+  first  frames  28041 clips  256 | u0.2: vmse 0.00319 psnr 41.71 u0.5: vmse 0.00117 psnr 39.18 u0.8: vmse 0.00108 psnr 37.60
+  1-8    frames    337 clips  185 | u0.2: vmse 0.00411 psnr 40.67 u0.5: vmse 0.00158 psnr 37.87 u0.8: vmse 0.00139 psnr 36.37
+  9-32   frames    161 clips   26 | u0.2: vmse 0.00356 psnr 41.22 u0.5: vmse 0.00134 psnr 38.53 u0.8: vmse 0.00125 psnr 36.73
+  33-63  frames    709 clips   71 | u0.2: vmse 0.00314 psnr 41.73 u0.5: vmse 0.00113 psnr 39.23 u0.8: vmse 0.00101 psnr 37.67
+  64+    frames   1472 clips  123 | u0.2: vmse 0.00314 psnr 41.83 u0.5: vmse 0.00118 psnr 39.23 u0.8: vmse 0.00118 psnr 37.67
+[memory_eval] t=16/127
+[memory_eval] t=32/127
+[memory_eval] t=48/127
+[memory_eval] t=64/127
+[memory_eval] t=80/127
+[memory_eval] t=96/127
+[memory_eval] t=112/127
+  first  frames  28041 clips  256 | u0.2: vmse 0.00319 psnr 41.70 u0.5: vmse 0.00117 psnr 39.17 u0.8: vmse 0.00108 psnr 37.60
+  1-8    frames    337 clips  185 | u0.2: vmse 0.00409 psnr 40.68 u0.5: vmse 0.00158 psnr 37.86 u0.8: vmse 0.00138 psnr 36.37
+  9-32   frames    161 clips   26 | u0.2: vmse 0.00355 psnr 41.23 u0.5: vmse 0.00135 psnr 38.52 u0.8: vmse 0.00124 psnr 36.72
+  33-63  frames    709 clips   71 | u0.2: vmse 0.00314 psnr 41.72 u0.5: vmse 0.00113 psnr 39.22 u0.8: vmse 0.00101 psnr 37.68
+  64+    frames   1472 clips  123 | u0.2: vmse 0.00314 psnr 41.82 u0.5: vmse 0.00118 psnr 39.22 u0.8: vmse 0.00118 psnr 37.66
+paired per clip, all - window (mean ± SEM over clips with frames in the bucket)
+  first  (28041 frames, 256 clips) | u0.2 vmse +18.84% ± 0.25 | u0.2 psnr -0.76 dB ± 0.01 | u0.5 vmse +61.02% ± 0.80 | u0.5 psnr -1.92 dB ± 0.02 | u0.8 vmse +124.30% ± 1.96 | u0.8 psnr -3.07 dB ± 0.03
+  1-8    (337 frames, 185 clips) | u0.2 vmse +18.89% ± 1.66 | u0.2 psnr -0.68 dB ± 0.05 | u0.5 vmse +85.64% ± 7.57 | u0.5 psnr -2.09 dB ± 0.14 | u0.8 vmse +205.28% ± 22.12 | u0.8 psnr -3.28 dB ± 0.23
+  9-32   (161 frames, 26 clips) | u0.2 vmse +13.06% ± 2.94 | u0.2 psnr -0.49 dB ± 0.11 | u0.5 vmse +40.44% ± 11.52 | u0.5 psnr -1.16 dB ± 0.28 | u0.8 vmse +95.19% ± 26.97 | u0.8 psnr -2.17 dB ± 0.47
+  33-63  (709 frames, 71 clips) | u0.2 vmse +10.38% ± 1.61 | u0.2 psnr -0.40 dB ± 0.06 | u0.5 vmse +33.47% ± 6.40 | u0.5 psnr -1.00 dB ± 0.15 | u0.8 vmse +64.19% ± 15.67 | u0.8 psnr -1.45 dB ± 0.25
+  64+    (1472 frames, 123 clips) | u0.2 vmse +3.66% ± 0.41 | u0.2 psnr -0.15 dB ± 0.02 | u0.5 vmse +9.89% ± 0.81 | u0.5 psnr -0.38 dB ± 0.03 | u0.8 vmse +12.20% ± 1.56 | u0.8 psnr -0.50 dB ± 0.04
+paired per clip, all - window (mean ± SEM over clips with frames in the bucket)
+  first  (28041 frames, 256 clips) | u0.2 vmse +18.80% ± 0.23 | u0.2 psnr -0.76 dB ± 0.01 | u0.5 vmse +60.79% ± 0.76 | u0.5 psnr -1.91 dB ± 0.02 | u0.8 vmse +130.96% ± 1.99 | u0.8 psnr -3.17 dB ± 0.03
+  1-8    (337 frames, 185 clips) | u0.2 vmse +18.45% ± 1.57 | u0.2 psnr -0.67 dB ± 0.05 | u0.5 vmse +83.68% ± 7.55 | u0.5 psnr -2.06 dB ± 0.14 | u0.8 vmse +204.72% ± 21.62 | u0.8 psnr -3.28 dB ± 0.22
+  9-32   (161 frames, 26 clips) | u0.2 vmse +13.24% ± 3.18 | u0.2 psnr -0.50 dB ± 0.11 | u0.5 vmse +42.30% ± 11.97 | u0.5 psnr -1.23 dB ± 0.28 | u0.8 vmse +102.76% ± 29.06 | u0.8 psnr -2.29 dB ± 0.48
+  33-63  (709 frames, 71 clips) | u0.2 vmse +10.38% ± 1.69 | u0.2 psnr -0.40 dB ± 0.06 | u0.5 vmse +32.67% ± 6.27 | u0.5 psnr -0.98 dB ± 0.15 | u0.8 vmse +68.71% ± 17.12 | u0.8 psnr -1.48 dB ± 0.26
+  64+    (1472 frames, 123 clips) | u0.2 vmse +3.89% ± 0.38 | u0.2 psnr -0.16 dB ± 0.02 | u0.5 vmse +9.65% ± 0.78 | u0.5 psnr -0.37 dB ± 0.03 | u0.8 vmse +13.07% ± 1.64 | u0.8 psnr -0.52 dB ± 0.04
+paired per clip, window - base (mean ± SEM over clips with frames in the bucket)
+  first  (28041 frames, 256 clips) | u0.2 vmse -1.62% ± 0.04 | u0.2 psnr +0.08 dB ± 0.00 | u0.5 vmse -1.70% ± 0.09 | u0.5 psnr +0.09 dB ± 0.00 | u0.8 vmse -1.27% ± 0.15 | u0.8 psnr +0.08 dB ± 0.00
+  1-8    (337 frames, 185 clips) | u0.2 vmse -1.00% ± 0.41 | u0.2 psnr +0.05 dB ± 0.02 | u0.5 vmse +0.68% ± 0.86 | u0.5 psnr -0.00 dB ± 0.04 | u0.8 vmse -1.54% ± 1.03 | u0.8 psnr +0.13 dB ± 0.04
+  9-32   (161 frames, 26 clips) | u0.2 vmse -1.02% ± 0.56 | u0.2 psnr +0.04 dB ± 0.02 | u0.5 vmse -2.30% ± 0.95 | u0.5 psnr +0.09 dB ± 0.04 | u0.8 vmse -4.20% ± 2.06 | u0.8 psnr +0.23 dB ± 0.10
+  33-63  (709 frames, 71 clips) | u0.2 vmse -2.38% ± 0.23 | u0.2 psnr +0.11 dB ± 0.01 | u0.5 vmse -2.54% ± 0.65 | u0.5 psnr +0.12 dB ± 0.03 | u0.8 vmse -0.98% ± 0.67 | u0.8 psnr +0.06 dB ± 0.02
+  64+    (1472 frames, 123 clips) | u0.2 vmse -1.50% ± 0.24 | u0.2 psnr +0.07 dB ± 0.01 | u0.5 vmse -0.75% ± 0.53 | u0.5 psnr +0.06 dB ± 0.02 | u0.8 vmse -1.41% ± 0.59 | u0.8 psnr +0.09 dB ± 0.03
+RUN_FINISHED

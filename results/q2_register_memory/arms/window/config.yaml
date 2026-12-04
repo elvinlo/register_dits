@@ -1,0 +1,50 @@
+name: q2_stage2_r9_long_window
+init_from: /home/ubuntu/runs/q2/stage2_r9_long_base.pt
+data:
+  train: /home/ubuntu/memory_maze/prepared/train
+  val: /home/ubuntu/memory_maze/prepared/eval
+  clip_len: 128
+  frame_skip: 1
+  maze_size: 9.0
+  workers: 8
+  val_clips: 64
+model:
+  img: 64
+  patch: 8
+  dim: 384
+  heads: 6
+  pattern: FRFRFRFRFRFRFRFRFR
+  registers: 8
+  window: 8
+  register_memory: window
+diffusion:
+  p_prefix: 0.5
+  loss_weighting: sigmoid
+  sigmoid_bias: -1.0
+  cond_dropout: 0.1
+train:
+  steps: 10000
+  batch: 16
+  lr: 0.0001
+  betas:
+  - 0.9
+  - 0.99
+  weight_decay: 0.001
+  warmup: 1000
+  grad_clip: 1.0
+  ema: 0.999
+  ema_warmup: true
+  bf16: true
+  compile: true
+  log_every: 100
+  val_every: 2000
+  ckpt_every: 5000
+  seed: 0
+  keep_every: 0
+  quick_eval:
+    enabled: false
+    clips: 16
+    new: 8
+    steps: 25
+  decay_start: 8000
+run_dir: /home/ubuntu/runs/q2

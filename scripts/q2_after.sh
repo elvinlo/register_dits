@@ -5,18 +5,23 @@
 # base model and both arms with scripts/memory_eval.py (error by time since the view was last seen).
 #   bash scripts/q2_after.sh <base exp> <pattern>      e.g. bash scripts/q2_after.sh stage2_r9_long FRFRFRFRFRFRFRFRFR
 # Outputs: ~/runs/q2/<arm>/ (training) and ~/q2/<name>.{npz,json} (evaluation); console ~/runs/q2_<base>.console.
+# WAIT (default ~/runs/<base>_rewarm.console) names the console to wait for, e.g. ~/runs/<base>_cool.console from
+# scripts/cooldown_after_stop.sh. The base checkpoint is copied to ~/runs/q2/<base>_base.pt first, so later writes to
+# the base run's last.pt do not change what Q2 uses.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 BASE=$1; PATTERN=$2
 STEPS=${STEPS:-10000}; LR=${LR:-1.0e-4}
-WAIT="$HOME/runs/${BASE}_rewarm.console"
+WAIT=${WAIT:-$HOME/runs/${BASE}_rewarm.console}
 until grep -aq RUN_FINISHED "$WAIT" 2>/dev/null; do sleep 60; done
 source .venv/bin/activate
-CK="$HOME/runs/$BASE/lr_0.0003/last.pt"
+mkdir -p "$HOME/runs/q2" "$HOME/q2"
+CK="$HOME/runs/q2/${BASE}_base.pt"
+cp "$HOME/runs/$BASE/lr_0.0003/last.pt" "$CK"
 CON="$HOME/runs/q2_${BASE}.console"
 EV="--data $HOME/memory_maze/prepared/eval"
 {
-  echo "$(date) q2: base $CK, $STEPS steps at lr $LR"
+  echo "$(date) q2: base $CK (copied from ~/runs/$BASE/lr_0.0003/last.pt, step $(python -c "import torch; print(torch.load('$CK', map_location='cpu')['step'])")), $STEPS steps at lr $LR"
   for MEM in all window; do
     python -m regdit.train configs/stage3a.yaml name="q2_${BASE}_${MEM}" run_dir="$HOME/runs/q2" init_from="$CK" \
       model.pattern="$PATTERN" model.register_memory="$MEM" data.train="$HOME/memory_maze/prepared/train" \

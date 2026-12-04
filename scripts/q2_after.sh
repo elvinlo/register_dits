@@ -13,10 +13,11 @@
 # 65 frames, and earlier targets are off-distribution for the "all" arm only. WEIGHTS (default "raw ema"): which
 # weights of the arms to evaluate. ARMS (default "all window"): the model.register_memory value of each arm ("all",
 # "window" or a number of frames N, e.g. "16 window"); every arm is compared with the "window" arm.
+# SKIP_BASE=1 skips the base model's evaluation (when another host runs it, e.g. arms split across two GPUs).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 BASE=$1; PATTERN=$2
-STEPS=${STEPS:-10000}; LR=${LR:-1.0e-4}; T_MIN=${T_MIN:-8}; WEIGHTS=${WEIGHTS:-raw ema}; ARMS=${ARMS:-all window}
+STEPS=${STEPS:-10000}; LR=${LR:-1.0e-4}; T_MIN=${T_MIN:-8}; WEIGHTS=${WEIGHTS:-raw ema}; ARMS=${ARMS:-all window}; SKIP_BASE=${SKIP_BASE:-0}
 WAIT=${WAIT:-$HOME/runs/${BASE}_rewarm.console}
 until grep -aq RUN_FINISHED "$WAIT" 2>/dev/null; do sleep 60; done
 source .venv/bin/activate
@@ -35,7 +36,7 @@ EV="--data $HOME/memory_maze/prepared/eval --t-min $T_MIN"
   done
   wait
   echo "$(date) q2: fine-tunes done; evaluating"
-  python scripts/memory_eval.py "$CK" $EV --raw-weights --out "$HOME/q2/${BASE}_base_raw"
+  [ "$SKIP_BASE" = 1 ] || python scripts/memory_eval.py "$CK" $EV --raw-weights --out "$HOME/q2/${BASE}_base_raw"
   for W in $WEIGHTS; do
     for MEM in $ARMS; do      # the arms' evaluations share the GPU
       python scripts/memory_eval.py "$HOME/runs/q2/q2_${BASE}_${MEM}/last.pt" $EV $([ $W = raw ] && echo --raw-weights) \
@@ -46,9 +47,11 @@ EV="--data $HOME/memory_maze/prepared/eval --t-min $T_MIN"
   for W in $WEIGHTS; do
     for MEM in $ARMS; do
       [ "$MEM" = window ] && continue
+      [ -f "$HOME/q2/${BASE}_window_${W}.npz" ] || continue
       python scripts/memory_eval.py --compare "$HOME/q2/${BASE}_${MEM}_${W}.npz" "$HOME/q2/${BASE}_window_${W}.npz" --labels "$MEM" window
     done
   done
-  python scripts/memory_eval.py --compare "$HOME/q2/${BASE}_window_raw.npz" "$HOME/q2/${BASE}_base_raw.npz" --labels window base
+  [ -f "$HOME/q2/${BASE}_window_raw.npz" ] && [ -f "$HOME/q2/${BASE}_base_raw.npz" ] && \
+    python scripts/memory_eval.py --compare "$HOME/q2/${BASE}_window_raw.npz" "$HOME/q2/${BASE}_base_raw.npz" --labels window base
 } >> "$CON" 2>&1
 echo RUN_FINISHED >> "$CON"

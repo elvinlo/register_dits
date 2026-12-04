@@ -180,11 +180,11 @@ gets 8 real frames and generates 24 frames autoregressively, with the true poses
 context frame 17.3\,dB on rollouts, far below every model. We compare decayed checkpoints with raw weights, which beat
 the EMA after a decay.
 
-\textbf{How we read differences.} Each comparison between two models is \emph{paired} over the same clips and noise
-draws; we report the mean difference $\pm$ its standard error over clips (SEM). This SEM captures clip sampling only,
-not training randomness. For training randomness we have one estimate: two seeds of the standard model differ by
-\pmm{0.67}{0.08}\,dB teacher-forced at 70k. We therefore call an architecture difference \emph{resolved} only if it
-exceeds both 2 SEM and this seed spread. That bar is itself uncertain, because one pair of seeds is a sample of one.
+\textbf{Uncertainty.} Sampling of evaluation clips contributes little: paired over the same 64 clips, standard
+errors of the difference between two models are under 0.1\,dB teacher-forced and about 0.3\,dB on rollouts
+(Appendix~\ref{app:paired}). Training randomness is larger, and we have one estimate of it: two seeds of the
+standard model differ by 0.67\,dB teacher-forced at 70k. We therefore treat differences between patterns smaller than
+about 0.7\,dB as unresolved. That threshold is itself rough, since it rests on a single pair of seeds.
 
 \subsection{Experiment 1 (Q1): how many cross-frame layers can be register-only?}\label{sec:q1}
 \textbf{Hypothesis and design.} If registers can carry what the next frame needs from the past, quality should hold
@@ -195,25 +195,27 @@ cost (Appendix~\ref{app:deviations}). Comparisons are step-matched: every model 
 register-heavy models use fewer FLOPs.
 
 \begin{table*}[t]
-\caption{Q1: quality of each attention pattern relative to stage 1 seed 0 (decayed checkpoints, raw weights, 64
-held-out clips; paired mean $\pm$ SEM over clips, dB). TF = teacher-forced PSNR. The two stage 1 seeds differ by
-0.67\,dB. Speed and peak memory are for training (batch 64, 32-frame clips, one A100).}
+\caption{Q1: PSNR (dB) of each attention pattern on 64 held-out clips, decayed checkpoints, raw weights. TF =
+teacher-forced (one-step) PSNR; rollout = 24 generated frames from 8 real ones. Speed and peak memory are for
+training (batch 64, 32-frame clips, one A100). Only four patterns were continued to 140k.}
 \label{tab:q1}
 \footnotesize
-\begin{tabular}{@{}llccccccccc@{}}
+\begin{tabular}{@{}llcccccccc@{}}
 \toprule
-& & R layers & GFLOPs & s/step & \multicolumn{3}{c}{70k steps} & \multicolumn{3}{c}{140k steps} \\
-\cmidrule(lr){6-8}\cmidrule(l){9-11}
-Model & Pattern & of 9 & /frame & (GB) & TF PSNR & $\Delta$TF & $\Delta$rollout & TF PSNR & $\Delta$TF & $\Delta$rollout \\
+& & R layers & GFLOPs & s/step & & \multicolumn{2}{c}{70k steps} & \multicolumn{2}{c}{140k steps} \\
+\cmidrule(lr){7-8}\cmidrule(l){9-10}
+Model & Pattern & of 9 & /frame & (GB) & & TF & Rollout & TF & Rollout \\
 \midrule
-Stage 1, seed 0 & \texttt{\scriptsize FXFXFXFXFXFXFXFXFX} & 0 & 5.25 & 0.62 (59) & 33.22 & --- & --- & 35.51 & --- & --- \\
-Stage 1, seed 1 & \texttt{\scriptsize FXFXFXFXFXFXFXFXFX} & 0 & 5.25 & 0.62 (59) & 33.89 & \pmm{+0.67}{0.08} & \pmm{+0.42}{0.21} & & & \\
-No registers & \texttt{\scriptsize FXFXFXFXFXFXFXFXFX} & 0 & 4.61 & 0.51 (53) & 33.48 & \pmm{+0.26}{0.07} & \pmm{+0.12}{0.23} & & & \\
-r2 & \texttt{\scriptsize FXFXFXFRFXFXFXFRFX} & 2 & 4.67 & 0.53 (52) & 33.33 & \pmm{+0.11}{0.06} & \pmm{+0.20}{0.19} & & & \\
-r4 & \texttt{\scriptsize FXFRFXFRFXFRFXFRFX} & 4 & 4.09 & 0.46 (44) & 32.72 & \pmm{-0.50}{0.06} & \pmm{-0.01}{0.27} & 35.05 & \pmm{-0.46}{0.06} & \pmm{-0.34}{0.25} \\
-r6 & \texttt{\scriptsize FXFRFRFRFXFRFRFRFX} & 6 & 3.51 & 0.39 (36) & 33.61 & \pmm{+0.38}{0.07} & \pmm{+0.52}{0.26} & 35.51 & \pmm{-0.00}{0.08} & \pmm{+0.33}{0.30} \\
-r8 & \texttt{\scriptsize FRFRFRFRFXFRFRFRFR} & 8 & 2.94 & 0.29 (28) & 33.99 & \pmm{+0.77}{0.07} & \pmm{+1.08}{0.31} & & & \\
-r9 & \texttt{\scriptsize FRFRFRFRFRFRFRFRFR} & 9 & 2.65 & 0.24 (24) & 33.46 & \pmm{+0.24}{0.07} & \pmm{+1.05}{0.27} & 35.36 & \pmm{-0.14}{0.07} & \pmm{+0.58}{0.28} \\
+Stage 1, seed 0 & \texttt{\scriptsize FXFXFXFXFXFXFXFXFX} & 0 & 5.25 & 0.62 (59) & & 33.22 & 22.14 & 35.51 & 24.00 \\
+Stage 1, seed 1 & \texttt{\scriptsize FXFXFXFXFXFXFXFXFX} & 0 & 5.25 & 0.62 (59) & & 33.89 & 22.56 & & \\
+No registers & \texttt{\scriptsize FXFXFXFXFXFXFXFXFX} & 0 & 4.61 & 0.51 (53) & & 33.48 & 22.26 & & \\
+r2 & \texttt{\scriptsize FXFXFXFRFXFXFXFRFX} & 2 & 4.67 & 0.53 (52) & & 33.33 & 22.34 & & \\
+r4 & \texttt{\scriptsize FXFRFXFRFXFRFXFRFX} & 4 & 4.09 & 0.46 (44) & & 32.72 & 22.13 & 35.05 & 23.66 \\
+r6 & \texttt{\scriptsize FXFRFRFRFXFRFRFRFX} & 6 & 3.51 & 0.39 (36) & & 33.61 & 22.66 & 35.51 & 24.33 \\
+r8 & \texttt{\scriptsize FRFRFRFRFXFRFRFRFR} & 8 & 2.94 & 0.29 (28) & & 33.99 & 23.22 & & \\
+r9 & \texttt{\scriptsize FRFRFRFRFRFRFRFRFR} & 9 & 2.65 & 0.24 (24) & & 33.46 & 23.18 & 35.36 & 24.57 \\
+\midrule
+Copy previous / last frame & & & & & & 21.54 & 17.27 & & \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -221,20 +223,20 @@ r9 & \texttt{\scriptsize FRFRFRFRFRFRFRFRFR} & 9 & 2.65 & 0.24 (24) & 33.46 & \p
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{paper_q1.pdf}
-\caption{Teacher-forced PSNR of each pattern minus stage 1 seed 0 against FLOPs per frame (bars: $\pm$2 SEM over
-clips). Gray: the gap between two seeds of stage 1 at 70k. Only r4 falls below zero by more than 2 SEM, and by less
-than the seed spread.}
+\caption{Teacher-forced PSNR against FLOPs per frame. Gray: the range spanned by two seeds of the standard model at
+70k. Clip-sampling errors ($\le$0.08\,dB) are smaller than the markers.}
 \label{fig:q1}
 \end{figure}
 
-\textbf{Results (Table~\ref{tab:q1}, Fig.~\ref{fig:q1}).} No pattern has a resolved cost. At 70k, the two stage~1
-seeds bracket r2, r6, r9 and the model without registers; r8 is above both seeds and r4 below both. The order is not
-monotonic in the number of R layers: r2 and r6, on either side of r4, are not worse, so r4's deficit
-(\pmm{-0.50}{0.06}\,dB) looks like seed variation, though with one seed per pattern we cannot show that. Continuing
-stage~1, r4, r6 and r9 to 140k shrinks the register models' lead: stage~1 gained 2.29\,dB, r6 and r9 1.9\,dB, so r6
-ties stage~1 and r9 trails by \pmm{0.14}{0.07}\,dB. The 70k ranking was partly a matter of where each run was on its
-curve. On rollouts r9 is ahead at both points (\pmm{+1.05}{0.27} and \pmm{+0.58}{0.28}\,dB), but that is about 2 SEM,
-and rollout PSNR over 24 frames is dominated by inventing regions never seen, which no model does well.
+\textbf{Results (Table~\ref{tab:q1}, Fig.~\ref{fig:q1}).} At 70k, teacher-forced PSNR ranges from 32.72\,dB (r4)
+to 33.99\,dB (r8), while the two stage~1 seeds alone span 33.22--33.89\,dB. r2, r6, r9 and the model without
+registers fall inside the seed range; r8 lies 0.1\,dB above it and r4 0.5\,dB below. Neither tracks the number of R
+layers: r4 sits between r2 and r6, which are not worse. At 140k, after a second decay, stage~1 and r6 both reach
+35.51\,dB, r9 35.36 and r4 35.05. All four gained about 2\,dB from 70k, more than any gap between them, and the order
+changed (r6 and r9 were ahead of stage~1 seed 0 at 70k, not at 140k), so a single checkpoint does not rank these
+models. Rollout PSNR (22.1--23.2\,dB at 70k, 23.7--24.6 at 140k) is highest for r8 and r9 at both points, but over
+24 frames it is dominated by inventing regions never seen, and its clip-level noise is four times larger, so we read
+little into it.
 
 \textbf{Is the register path actually used?} One might worry that R layers are simply ignored. We test this by
 feeding R layers the past of a different clip at inference (``R-swap'', 256 clips, 16 clean then 16 noisy frames,
@@ -269,41 +271,37 @@ on 256 held-out 128-frame clips, for every target $t\ge65$, frames $0..t{-}1$ ar
 level 0.2, 0.5 or 0.8; we record v-MSE. Targets start at 65 because fine-tuning keeps a clean prefix of 65--127
 frames. A frame is a \emph{revisit with gap $g$} if the agent was within 0.5 maze units and 45$^\circ$ of the same
 pose $g$ frames earlier in a separate visit. Far revisits ($g\ge64$) are 1,472 frames in 123 clips (9\% of targets);
-first visits are 13,797. The test statistic is a per-clip \emph{difference-in-differences} (DiD): the mean log
-v-MSE ratio of the two arms on far revisits minus that on first visits; memory makes it negative.
+first visits are 13,797. Memory predicts that the 16-frame arm does better than the control on far revisits, and by
+more than on first visits.
 
 \begin{table}[t]
-\caption{Q2: v-MSE change (\%) at noise 0.2 / 0.5 / 0.8, targets $t\ge65$, raw weights, mean $\pm$ SEM over clips.
-DiD in percentage points; negative would indicate memory.}
+\caption{Q2: v-MSE ($\times10^{-3}$) at noise 0.2 / 0.5 / 0.8 on targets $t\ge65$ of 256 held-out clips (raw
+weights). Lower is better.}
 \label{tab:q2}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lccc@{}}
+\begin{tabular}{@{}lcc@{}}
 \toprule
-& noise 0.2 & noise 0.5 & noise 0.8 \\
+Model & first visits & far revisits ($g\ge64$) \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{16-frame arm vs window arm}} \\
-first visit & \pmm{+0.8}{0.1} & \pmm{+0.6}{0.1} & \pmm{-0.4}{0.2} \\
-far revisit ($g\ge64$) & \pmm{+0.9}{0.2} & \pmm{+0.4}{0.4} & \pmm{+0.8}{0.6} \\
-DiD (far $-$ first) & \pmm{+0.09}{0.25} & \pmm{+0.10}{0.47} & \pmm{+1.50}{0.65} \\
-\midrule
-\multicolumn{4}{@{}l}{\emph{16-frame arm cut to $K=8$ at test time, vs uncut}} \\
-first visit & \pmm{+1.0}{0.1} & \pmm{+2.2}{0.1} & \pmm{+4.0}{0.2} \\
-far revisit ($g\ge64$) & \pmm{+0.5}{0.3} & \pmm{+1.8}{0.4} & \pmm{+2.2}{0.5} \\
-DiD (far $-$ first) & \pmm{-0.39}{0.26} & \pmm{-0.27}{0.47} & \pmm{-1.99}{0.62} \\
+Base (r9 at 240k, no fine-tune) & 2.77 / 1.00 / 0.91 & 2.75 / 1.01 / 1.03 \\
+Window arm, $K=8$ (control) & 2.73 / 1.00 / 0.92 & 2.71 / 1.00 / 1.03 \\
+16-frame arm, $K=16$ & 2.75 / 1.00 / 0.90 & 2.72 / 1.01 / 1.03 \\
+16-frame arm, cut to $K=8$ at test & 2.78 / 1.02 / 0.95 & 2.74 / 1.03 / 1.06 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Result (Table~\ref{tab:q2}).} The 16-frame arm is within 1\% of the control on every group of frames, and its
-DiD is zero within error at noise 0.2 and 0.5. At noise 0.2 a far-revisit benefit larger than about 0.5 points
-(2 SEM) is ruled out. At noise 0.8 the DiD is \emph{positive} (\pmm{+1.50}{0.65}): if anything, the wider window
-does slightly worse on far revisits. A preliminary run from a less trained base, with an unlimited register window
-and 10k steps, agreed (Appendix~\ref{app:q2}).
+\textbf{Result (Table~\ref{tab:q2}).} On far revisits the 16-frame arm and the control are indistinguishable
+(2.72 / 1.01 / 1.03 vs 2.71 / 1.00 / 1.03), and on first visits they differ by under 1\%. Memory would show up as a
+lower error on far revisits in particular; there is none. A per-clip analysis (Appendix~\ref{app:paired}) bounds any
+revisit-specific gain to about 0.5\% at noise 0.2, and at noise 0.8 the wider window is, if anything, slightly worse on
+far revisits. A preliminary run from a less trained base, with an unlimited register window and 10k steps, agreed
+(Appendix~\ref{app:q2}).
 
 \textbf{Diagnostics: is the extra reach used, and for what?} All are inference-only (Appendix~\ref{app:q2}).
-(1)~\emph{Cut.} Restricting the 16-frame arm to 8 frames at inference costs 1--4\%, so it does read the older
-registers, but the cost is no larger on far revisits (DiD $\le0$, Table~\ref{tab:q2}). (2)~\emph{Attention.} Its
+(1)~\emph{Cut.} Restricting the 16-frame arm to 8 frames at test time raises its error by 1--4\% on first visits
+(Table~\ref{tab:q2}, last row), so it does read the older registers, but by no more on far revisits. (2)~\emph{Attention.} Its
 last R layer sends half of its register attention to frames 8--15 back; the far-revisit minus first-visit difference
 in that share is between $-0.001$ and $+0.003$ in every layer (SEM $\le0.001$): no retrieval on revisits.
 (3)~\emph{Probes.} Ridge probes on frame $t$'s registers recover the relative pose of frame $t{-}16$ a little better
@@ -314,7 +312,7 @@ also confirms the masking. Together: the wider window is used as a bit more rece
 
 \textbf{How far to trust this.} The negative result is precise (resolution about 0.5\% v-MSE), but it is a negative
 result for this objective and evaluation, not for registers in general. The key caveat is headroom: even the control
-predicts far revisits no better than first visits (v-MSE 0.00271 vs 0.00273 at noise 0.2). With 65+ clean recent
+predicts far revisits no better than first visits (Table~\ref{tab:q2}). With 65+ clean recent
 frames, the next frame is predictable from the last few, so neither training nor evaluation rewards memory. Also:
 one seed per arm, one base model, one window size, and 128-frame training clips.
 
@@ -380,23 +378,23 @@ confounded. \textbf{Overfitting.} Each frame is seen about 35 times by 50k steps
 \FloatBarrier
 \section{Q1: Full Results}\label{app:q1}
 \begin{table}[h]
-\caption{Q1 at 50k steps (EMA, end of the constant learning rate), 64 clips. Paired $\Delta$TF vs stage 1 seed 0.}
+\caption{Q1 at 50k steps (EMA, end of the constant learning rate), 64 clips.}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lcccc@{}}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-Model & Test loss ($10^{-4}$) & Rollout PSNR / LPIPS & TF PSNR & $\Delta$TF \\
+Model & Test loss ($10^{-4}$) & Rollout PSNR / LPIPS & TF PSNR \\
 \midrule
-Stage 1, s0 & 2.14 & 21.07 / 0.215 & 31.22 & --- \\
-Stage 1, s1 & 1.98 & 21.36 / 0.212 & 31.81 & \pmm{+0.59}{0.05} \\
-No registers & 2.04 & 21.36 / 0.205 & 31.52 & \pmm{+0.30}{0.05} \\
-r2 & 2.18 & 20.86 / 0.218 & 31.15 & \pmm{-0.07}{0.05} \\
-r4 & 2.28 & 21.07 / 0.217 & 30.74 & \pmm{-0.48}{0.05} \\
-r6 & 2.18 & 21.44 / 0.212 & 31.60 & \pmm{+0.38}{0.06} \\
-r8 & 2.09 & 21.69 / 0.203 & 31.96 & \pmm{+0.74}{0.06} \\
-r9 & 2.22 & 21.76 / 0.201 & 31.40 & \pmm{+0.18}{0.06} \\
+Stage 1, s0 & 2.14 & 21.07 / 0.215 & 31.22 \\
+Stage 1, s1 & 1.98 & 21.36 / 0.212 & 31.81 \\
+No registers & 2.04 & 21.36 / 0.205 & 31.52 \\
+r2 & 2.18 & 20.86 / 0.218 & 31.15 \\
+r4 & 2.28 & 21.07 / 0.217 & 30.74 \\
+r6 & 2.18 & 21.44 / 0.212 & 31.60 \\
+r8 & 2.09 & 21.69 / 0.203 & 31.96 \\
+r9 & 2.22 & 21.76 / 0.201 & 31.40 \\
 \midrule
-Copy baselines & & 17.27 / --- & 21.54 & \\
+Copy baselines & & 17.27 / --- & 21.54 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -524,6 +522,54 @@ earlier frames vs the window arm, 10k steps. The all-frames arm had not adapted 
 worse everywhere; its DiD (64+ minus first) was $-0.72\pm0.39$ / $-0.68\pm0.69$ / $-0.50\pm1.04$ points, under 2 SEM,
 and did not replicate in the main run. Its early targets ($t<56$) were off-distribution (+36 to +270\%), which is why
 the main run evaluates only $t\ge65$.
+
+\FloatBarrier
+\section{Paired Comparisons}\label{app:paired}
+For completeness, differences between models computed per clip (same clips, same noise), mean $\pm$ standard error
+over clips. These errors reflect clip sampling only, not training randomness, which is larger (Section~\ref{sec:setup}).
+
+\begin{table}[h]
+\caption{Q1: PSNR difference to stage 1 seed 0 (dB), decayed checkpoints, raw weights.}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{70k} & \multicolumn{2}{c}{140k} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Model & TF & Rollout & TF & Rollout \\
+\midrule
+Stage 1, seed 1 & \pmm{+0.67}{0.08} & \pmm{+0.42}{0.21} & & \\
+No registers & \pmm{+0.26}{0.07} & \pmm{+0.12}{0.23} & & \\
+r2 & \pmm{+0.11}{0.06} & \pmm{+0.20}{0.19} & & \\
+r4 & \pmm{-0.50}{0.06} & \pmm{-0.01}{0.27} & \pmm{-0.46}{0.06} & \pmm{-0.34}{0.25} \\
+r6 & \pmm{+0.38}{0.07} & \pmm{+0.52}{0.26} & \pmm{-0.00}{0.08} & \pmm{+0.33}{0.30} \\
+r8 & \pmm{+0.77}{0.07} & \pmm{+1.08}{0.31} & & \\
+r9 & \pmm{+0.24}{0.07} & \pmm{+1.05}{0.27} & \pmm{-0.14}{0.07} & \pmm{+0.58}{0.28} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\caption{Q2: v-MSE change (\%), per-clip mean $\pm$ SEM, noise 0.2 / 0.5 / 0.8. DiD: per clip, the mean log ratio on
+far revisits minus that on first visits, in percentage points; memory would make it negative.}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+& noise 0.2 & noise 0.5 & noise 0.8 \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{16-frame arm vs window arm}} \\
+first visit & \pmm{+0.8}{0.1} & \pmm{+0.6}{0.1} & \pmm{-0.4}{0.2} \\
+far revisit & \pmm{+0.9}{0.2} & \pmm{+0.4}{0.4} & \pmm{+0.8}{0.6} \\
+DiD & \pmm{+0.09}{0.25} & \pmm{+0.10}{0.47} & \pmm{+1.50}{0.65} \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{16-frame arm cut to $K=8$ at test time vs uncut}} \\
+first visit & \pmm{+1.0}{0.1} & \pmm{+2.2}{0.1} & \pmm{+4.0}{0.2} \\
+far revisit & \pmm{+0.5}{0.3} & \pmm{+1.8}{0.4} & \pmm{+2.2}{0.5} \\
+DiD & \pmm{-0.39}{0.26} & \pmm{-0.27}{0.47} & \pmm{-1.99}{0.62} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \FloatBarrier
 \section{Deviations from the Plan and Decision Log}\label{app:deviations}

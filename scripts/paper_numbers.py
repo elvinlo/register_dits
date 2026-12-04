@@ -3,8 +3,8 @@
   python scripts/paper_numbers.py --out results/figures/paper_q1
 
 Prints paired differences (mean ± SEM over the 64 eval clips) of each model against stage 1 seed 0, at 70k and at
-140k (decayed checkpoints, raw weights), for teacher-forced and rollout PSNR, and draws teacher-forced PSNR
-difference against cross-frame GFLOPs per frame. The shaded band is the stage 1 seed spread at 70k.
+140k (decayed checkpoints, raw weights), for teacher-forced and rollout PSNR, and draws absolute teacher-forced
+PSNR against GFLOPs per frame at both steps. The shaded band spans the two stage 1 seeds at 70k.
 """
 from __future__ import annotations
 
@@ -70,6 +70,8 @@ def main():
 
 
 def plot(table, out):
+    """Absolute teacher-forced PSNR against FLOPs per frame, at 70k and 140k. The band spans the two stage 1 seeds
+    at 70k. Standard errors over clips (<= 0.08 dB) are smaller than the markers and are not drawn."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -78,40 +80,40 @@ def plot(table, out):
                          "ytick.major.width": 0.5, "pdf.fonttype": 42})
     ink, ink2, grid = "#191919", "#666666", "#e5e5e5"
     colors = {70000: "#257de0", 140000: "#f47230"}  # categorical slots 1 and 2 of the reference palette
-    fig, ax = plt.subplots(figsize=(3.3, 1.9))
-    spread = table[70000]["Stage 1 s1"]["d_tf"][0]
-    ax.axhspan(min(0, spread), max(0, spread), color="#d9d9d9", alpha=0.6, lw=0, zorder=0)
-    ax.text(5.5, spread / 2, "stage 1\nseed spread\n(70k)", color=ink2, fontsize=6, va="center", ha="left")
-    ax.axhline(0, color=ink2, lw=0.5, zorder=1)
-    offs = {70000: -0.03, 140000: 0.03}
+    fig, ax = plt.subplots(figsize=(3.3, 2.0))
+    lo, hi = table[70000]["Stage 1 s0"]["tf"], table[70000]["Stage 1 s1"]["tf"]
+    ax.axhspan(lo, hi, color="#d9d9d9", alpha=0.6, lw=0, zorder=0)
+    ax.text(2.85, lo + 0.04, "range of two stage 1 seeds", color=ink2, fontsize=6, va="bottom", ha="left")
+    label = {"No registers": "no reg.", "Stage 1 s0": "stage 1", "Stage 1 s1": "stage 1, seed 1"}
+    seed0 = {70000: "stage 1, seed 0", 140000: "stage 1"}
+    pos = {70000: {"r4": (0, -0.2), "No registers": (-0.07, 0, "right"), "r2": (0.07, -0.05, "left"),
+                   "Stage 1 s0": (0.08, 0, "left"), "Stage 1 s1": (0.08, 0, "left")},
+           140000: {"r4": (0, -0.2), "Stage 1 s0": (0, 0.12)}}
     for step, rows in table.items():
-        xs, ys, es, names = [], [], [], []
-        for name, r in rows.items():
-            if name in ("Stage 1 s0",):
+        names = list(rows)
+        xs = [rows[n]["gflops"] for n in names]
+        ys = [rows[n]["tf"] for n in names]
+        ax.plot(xs, ys, "o", ms=4, color=colors[step], mec="white", mew=0.6, zorder=3, label=f"{step // 1000}k steps")
+        for x, y, n in zip(xs, ys, names):
+            txt = seed0[step] if n == "Stage 1 s0" else label.get(n, n)
+            if not txt:
                 continue
-            xs.append(r["gflops"] + offs[step]); ys.append(r["d_tf"][0]); es.append(r["d_tf"][1]); names.append(name)
-        ax.errorbar(xs, ys, yerr=np.array(es) * 2, fmt="o", ms=4, color=colors[step], ecolor=colors[step],
-                    elinewidth=0.8, capsize=0, mec="white", mew=0.6, zorder=3,
-                    label=f"{step // 1000}k steps")
-        if step == 70000:
-            pos = {"r4": (0, -0.17, "center"), "No registers": (-0.07, 0.0, "right"), "r2": (0.07, -0.05, "left"),
-                   "Stage 1 s1": (-0.07, 0.0, "right")}
-            label = {"No registers": "no registers", "Stage 1 s1": "stage 1, seed 1"}
-            for x, y, n in zip(xs, ys, names):
-                dx, dy, ha = pos.get(n, (0, 0.09, "center"))
-                ax.text(x + dx, y + dy, label.get(n, n), ha=ha, va="center" if dy <= 0 and n != "r4" else "bottom",
-                        fontsize=6, color=ink)
+            dx, dy, *ha = pos[step].get(n, (0, 0.12))
+            ha = ha[0] if ha else "center"
+            ax.text(x + dx, y + dy, txt, ha=ha, va="center" if dy == 0 else "bottom" if dy > 0 else "top",
+                    fontsize=6, color=ink)
     ax.set_xlabel("GFLOPs per frame")
-    ax.set_ylabel("Teacher-forced PSNR\nvs stage 1 seed 0 (dB)")
-    ax.set_xlim(2.4, 6.15)
+    ax.set_ylabel("Teacher-forced PSNR (dB)")
+    ax.set_xlim(2.3, 6.25)
+    ax.set_ylim(32.2, 36.1)
     ax.grid(axis="y", color=grid, lw=0.5)
     ax.set_axisbelow(True)
-    for s in ("top", "right"):
-        ax.spines[s].set_visible(False)
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
     ax.legend(frameon=False, loc="lower left", fontsize=6, handletextpad=0.2)
     fig.tight_layout(pad=0.2)
     for ext in ("pdf", "png"):
-        fig.savefig(f"{out}.{ext}", dpi=300)
+        fig.savefig(f"{out}.{ext}", dpi=300, bbox_inches="tight", pad_inches=0.02)
     print(f"wrote {out}.pdf/png")
 
 

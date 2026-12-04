@@ -22,7 +22,7 @@ diffusion:
   sigmoid_bias: -1.0
   cond_dropout: 0.1
 train:
-  steps: 50000
+  steps: 70000
   batch: 64
   lr: 0.0003
   betas:
@@ -47,4 +47,5 @@ train:
     steps: 25
   grad_accum: 1
   resume: true
+  decay_start: 50000
 run_dir: /home/ubuntu/runs/stage2_r2_long

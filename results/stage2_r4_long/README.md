@@ -80,7 +80,7 @@ Paired over the same 64 clips (mean ± SEM):
   | vs r8 | −1.27 ± 0.06 | −1.09 ± 0.32 |
   | vs r9 | −0.74 ± 0.08 | −1.05 ± 0.30 |
 
-  At 50k (EMA) the teacher-forced gaps were already −0.86 to r6, −1.22 to r8 and −0.66 to r9, so the decay preserves them. Every teacher-forced gap exceeds the 0.59 dB seed spread of stage 1, yet r4 sits between r2 and r6, which were both better at 50k (r2's 70k is pending). With one seed per pattern this cannot be separated from a bad seed; it does not form a trend in the number of register-only layers.
+  At 50k (EMA) the teacher-forced gaps were already −0.86 to r6, −1.22 to r8 and −0.66 to r9, so the decay preserves them. Every teacher-forced gap exceeds the 0.59 dB seed spread of stage 1, yet r4 sits between r2 and r6, which were both better at 50k and still are at 70k (r2 +0.61 ± 0.06 dB, r6 +0.89 ± 0.06 dB). With one seed per pattern this cannot be separated from a bad seed; it does not form a trend in the number of register-only layers.
 - **Rollout PSNR at generated frames 1 / 8 / 16 / 24:** 50k 31.03 / 23.10 / 18.35 / 15.59; 70k EMA 32.86 / 23.91 / 19.15 / 16.33; 70k raw 33.31 / 23.83 / 19.40 / 16.07.
 - **Not converged.** Validation loss per 4k steps (raw / EMA): −3.6 / −3.7% at 40k→44k and −2.0 / −3.5% at 46k→50k under the constant learning rate; −3.7 to −8.0% / −3.2 to −3.4% during the decay, and −4.7 / −2.5% over the last 4k. Teacher-forced PSNR gained as much in the second half of the decay (+0.76) as in the first (+0.77).
 - **Samples at 70k** (`step0070000_samples.png`, `step0070000_raw_samples.png`, compared with 50k and with r6 at 70k):

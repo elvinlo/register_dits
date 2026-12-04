@@ -8,7 +8,7 @@ log, config, metric and sample except checkpoints, which stay on the GPU instanc
 | Stage 1 learning-rate sweep | 2026-12-02/03 | 12 layers, 33M | lr 1e-4 / 2e-4 / 3e-4, 5k steps | 3e-4 best (test loss 0.00069). Does not yet beat the copy-frame baselines at 5k. | [stage1_lr_sweep](stage1_lr_sweep/) |
 | Stage 1, seed 0 | 2026-12-03 | 18 layers, 48.7M, standard (9 full cross-frame layers) | 50k steps | Rollout PSNR 21.07 vs copy 17.27; teacher-forced 31.22 vs 21.54; test loss 0.000214. The reference for stage 2. | [stage1_long](stage1_long/) |
 | Stage 1, seed 1 | 2026-12-03 | as stage 1 seed 0 | 50k steps, decayed to 70k | 50k: rollout PSNR 21.36, teacher-forced 31.81, test loss 0.000198; the seed spread is 0.59 dB teacher-forced. 70k (raw): 22.56 / 33.89 / 0.000157, within 0.45 dB teacher-forced of r6, r8 and r9. | [stage1_long_seed1](stage1_long_seed1/) |
-| Stage 2 r2 | 2026-12-03 | 18 layers, 48.7M, 2 of 9 cross-frame layers register-only | 50k steps, seed 0 | Rollout PSNR 20.86, teacher-forced 31.15, test loss 0.000218. Teacher-forced −0.07 ± 0.05 dB vs stage 1 seed 0. | [stage2_r2_long](stage2_r2_long/) |
+| Stage 2 r2 | 2026-12-03 | 18 layers, 48.7M, 2 of 9 cross-frame layers register-only | 50k steps, seed 0 | Rollout PSNR 20.86, teacher-forced 31.15, test loss 0.000218. Teacher-forced −0.07 ± 0.05 dB vs stage 1 seed 0. Decayed to 70k (raw): 22.34 / 33.33 / 0.000172, within 0.6 dB teacher-forced of stage 1 seed 1, r6, r8 and r9. | [stage2_r2_long](stage2_r2_long/) |
 | Stage 2 r4 | 2026-12-03 | 18 layers, 48.7M, 4 of 9 cross-frame layers register-only | 50k steps, seed 0 | Rollout PSNR 21.07 vs copy 17.27; teacher-forced 30.74 vs 21.54. Teacher-forced −0.48 ± 0.05 dB vs stage 1 seed 0, within the seed spread. Cutting the register path costs ≤20%. Decayed to 70k (raw): 22.13 / 32.72, the weakest model there (−0.74 to −1.27 dB teacher-forced vs r6, r8, r9 and stage 1 seed 1). | [stage2_r4_long](stage2_r4_long/) |
 | Stage 2 r6 | 2026-12-03 | 18 layers, 48.7M, 6 of 9 register-only | 50k steps, seed 0 | Rollout PSNR 21.44, teacher-forced 31.60, test loss 0.000218. Between the two stage 1 seeds. | [stage2_r6_long](stage2_r6_long/) |
 | Stage 2 r8 | 2026-12-03 | 18 layers, 48.7M, 8 of 9 register-only (one full cross-frame layer) | 50k steps, seed 0 | Best at 50k: teacher-forced 31.96 (above both stage 1 seeds), rollout 21.69, test loss 0.000209, at 56% of stage 1's compute. | [stage2_r8_long](stage2_r8_long/) |
@@ -28,7 +28,7 @@ Conventions:
 |---|---|---|---|---|---|---|
 | Stage 1, seed 0 | 0 of 9 | 5.25 | 0.000214 | 21.07 / 0.215 | 31.22 | pending |
 | Stage 1, seed 1 | 0 of 9 | 5.25 | 0.000198 | 21.36 / 0.212 | 31.81 | 0.000157 / 22.56 / 33.89 |
-| r2 | 2 of 9 | 4.67 | 0.000218 | 20.86 / 0.218 | 31.15 | pending |
+| r2 | 2 of 9 | 4.67 | 0.000218 | 20.86 / 0.218 | 31.15 | 0.000172 / 22.34 / 33.33 |
 | r4 | 4 of 9 | 4.09 | 0.000228 | 21.07 / 0.217 | 30.74 | 0.000190 / 22.13 / 32.72 |
 | r6 | 6 of 9 | 3.51 | 0.000218 | 21.44 / 0.212 | 31.60 | 0.000177 / 22.66 / 33.61 |
 | r8 | 8 of 9 | 2.94 | 0.000209 | 21.69 / 0.203 | 31.96 | 0.000168 / 23.22 / 33.99 |
@@ -52,7 +52,7 @@ Paired teacher-forced PSNR against stage 1 seed 0 (mean ± SEM over clips):
   - The differences between variants do not follow the number of register-only layers. With one seed per variant, they cannot be ranked.
 - **The register path is used once it has enough layers.** Feeding the R layers another clip's past costs little in r2 and r4 (+1 to +28%), but +136 to +394% in r6, +200 to +427% in r8 and +147 to +544% in r9. In r9 that is as much as the X path costs stage 1. In r8 the single X layer carries about as much as the registers (`x_swap` +113 to +523%). Between 4 and 6 register-only layers, the model switches from mostly bypassing the registers to relying on them, and quality does not suffer.
 - **Stage 1 does not need its registers.** Without them, it lies between the two stage 1 seeds (teacher-forced +0.30 ± 0.05 dB vs seed 0) at 12% less compute. The register path in r6–r9 is therefore a route the R layers create, not one stage 1 was already using.
-- **r4 is the one outlier at 70k:** 0.74–1.27 dB teacher-forced below r6, r8, r9 and stage 1 seed 1, about the same gaps as at 50k. r2 and r6 on either side of it are not worse, so with one seed per pattern this looks like a bad seed rather than a trend in the number of register-only layers.
+- **r4 is the one outlier at 70k:** 0.74–1.27 dB teacher-forced below r6, r8, r9 and stage 1 seed 1, about the same gaps as at 50k. r2 and r6 on either side of it are not worse (at 70k r2 is +0.61 ± 0.06 dB above r4), so with one seed per pattern this looks like a bad seed rather than a trend in the number of register-only layers.
 - **Rollout PSNR** cannot tell any model apart. r9's +0.69 ± 0.24 over seed 0 is the largest difference.
 - **Edge content:** in quick evaluations at 30k–40k, r4, r6 and r9 moved a pink patch seen at the frame edge into the middle of the frame (clip 3); stage 1 did not. This is one clip only.
 - **Next:** every model is being extended 50k → 70k with a linear learning-rate decay to 0. The 70k checkpoint becomes the equal-budget comparison.

@@ -1,4 +1,4 @@
-# Stage 2, r2: 2 of 9 cross-frame layers register-only (50k steps)
+# Stage 2, r2: 2 of 9 cross-frame layers register-only (50k steps, then decayed to 70k)
 
 - **What:** the 18-layer model with pattern `FXFXFXFRFXFXFXFRFX`.
   - Layers 8 and 16 are register-only (R): 22% of the cross-frame layers, close to VGGT-Ω's 21%.
@@ -54,6 +54,45 @@ Paired per-clip differences (mean ± SEM over 64 clips):
 - **Rollout PSNR** separates none of the models.
 - **Test loss:** r2 is 2% above stage 1 seed 0, and r4 is 6.5% above. The two stage 1 seeds differ by 7.5%.
 - **Per unit of compute**, r2 and r4 are cheaper (11% and 22% fewer FLOPs per frame), and their quality loss is no larger than the seed-to-seed spread.
+
+## Decay to 70k
+The run was resumed from 50k with the learning rate falling linearly from 3e-4 to 0 at 70k (`scripts/extend_after.sh`, `train.decay_start=50000`; 0.54 s/step, 3.0 h). It had no loss spikes and no non-finite gradients; the logged learning rate follows the schedule exactly, with one resumed event at 50k. Console: `console_decay.log`; the 50k config is kept as `lr_0.0003/config_until_50000.yaml`.
+
+| Step | Weights | Test loss (256 clips) | Rollout PSNR / SSIM / LPIPS | Teacher-forced PSNR / LPIPS |
+|---|---|---|---|---|
+| 50k | EMA | 0.000218 | 20.86 / 0.654 / 0.218 | 31.15 / 0.020 |
+| 60k | EMA | 0.000198 | 21.66 / 0.680 / 0.201 | 31.96 / 0.017 |
+| 70k | EMA | 0.000182 | 22.16 / 0.698 / 0.196 | 32.78 / 0.015 |
+| **70k** | **raw** | **0.000172** | **22.34 / 0.713 / 0.191** | **33.33 / 0.014** |
+
+Paired over the same 64 clips (mean ± SEM):
+
+| | Teacher-forced PSNR | Rollout PSNR |
+|---|---|---|
+| 60k − 50k (EMA) | +0.81 ± 0.04 | +0.80 ± 0.17 |
+| 70k − 60k (EMA) | +0.81 ± 0.04 | +0.49 ± 0.12 |
+| 70k − 50k (EMA) | +1.63 ± 0.06 | +1.29 ± 0.20 |
+| 70k raw − 70k EMA | +0.55 ± 0.03 | +0.19 ± 0.18 |
+
+- **The decay added 1.63 dB teacher-forced PSNR**, as for the other models (+1.53 to +1.63).
+- **At 70k the raw weights beat the EMA** by 0.55 dB teacher-forced, the largest raw-over-EMA gain so far; rollout +0.19 ± 0.18 is within the error.
+- **Against the other models at 70k (all raw, paired; r2 − other):**
+
+  | | Teacher-forced PSNR | Rollout PSNR |
+  |---|---|---|
+  | vs stage 1 seed 1 | −0.56 ± 0.07 | −0.22 ± 0.23 |
+  | vs r4 | +0.61 ± 0.06 | +0.21 ± 0.28 |
+  | vs r6 | −0.27 ± 0.05 | −0.32 ± 0.22 |
+  | vs r8 | −0.65 ± 0.06 | −0.88 ± 0.31 |
+  | vs r9 | −0.12 ± 0.06 | −0.84 ± 0.25 |
+
+  Every teacher-forced gap except the one to r4 is within the 0.59 dB seed spread of stage 1. On rollouts r8 and r9 are ahead.
+- **Rollout PSNR at generated frames 1 / 8 / 16 / 24:** 50k 31.54 / 22.65 / 17.83 / 15.65; 70k EMA 32.96 / 23.95 / 19.05 / 16.81; 70k raw 33.57 / 24.18 / 18.90 / 16.89.
+- **Not converged.** Validation loss per 4k steps (raw / EMA): −2.7 / −4.0% at 40k→44k and −3.2 / −3.7% at 46k→50k under the constant learning rate; −5.3 to −6.8% / −3.4 to −3.8% during the decay, and −5.5 / −3.3% over the last 4k. Teacher-forced PSNR gained the same in both halves of the decay (+0.81 each).
+- **Samples at 70k** (`step0070000_samples.png`, `step0070000_raw_samples.png`, compared with 50k):
+  - In clip 2 the 70k EMA keeps the unseen far wall blue and invents nothing; 50k and the 70k raw weights invent a pink strip there. The truth is light blue with small green targets.
+  - In clip 3 both 70k weights keep the yellow wall for longer than 50k, as the other models do at 70k. The raw weights then draw a green wall, close to the true green walls, but also an oversized red target; the EMA draws red boxes.
+  - In clip 0 the raw weights draw a blue strip on the far pink wall (as r4 does at 70k); the truth has small blue targets on the floor in front of it. In clip 1 every checkpoint invents dark-red side walls.
 
 ## Samples (`lr_0.0003/eval/step0050000_samples.png`; rows per clip: ground truth, rollout, teacher-forced)
 These look the same as r4's on the same clips, and fail in the same ways:

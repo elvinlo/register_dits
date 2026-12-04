@@ -6,7 +6,7 @@ log, config, metric and sample except checkpoints, which stay on the GPU instanc
 | Experiment | Date | Model | What | Key result | Folder |
 |---|---|---|---|---|---|
 | Stage 1 learning-rate sweep | 2026-12-02/03 | 12 layers, 33M | lr 1e-4 / 2e-4 / 3e-4, 5k steps | 3e-4 best (test loss 0.00069). Does not yet beat the copy-frame baselines at 5k. | [stage1_lr_sweep](stage1_lr_sweep/) |
-| Stage 1, seed 0 | 2026-12-03 | 18 layers, 48.7M, standard (9 full cross-frame layers) | 50k steps, decayed to 70k | Rollout PSNR 21.07 vs copy 17.27; teacher-forced 31.22 vs 21.54; test loss 0.000214. The reference for stage 2. Decayed to 70k (raw): 22.14 / 33.22 / 0.000175; the seed spread stays at 0.67 dB teacher-forced. | [stage1_long](stage1_long/) |
+| Stage 1, seed 0 | 2026-12-03 | 18 layers, 48.7M, standard (9 full cross-frame layers) | 50k steps, decayed to 70k, continued to 140k | Rollout PSNR 21.07 vs copy 17.27; teacher-forced 31.22 vs 21.54; test loss 0.000214. The reference for stage 2. Decayed to 70k (raw): 22.14 / 33.22 / 0.000175; the seed spread stays at 0.67 dB teacher-forced. 140k (raw): 24.00 / 35.51 / 0.000122, +2.29 dB teacher-forced over 70k (more than r6 and r9); level with r6 teacher-forced; not converged. | [stage1_long](stage1_long/) |
 | Stage 1, seed 1 | 2026-12-03 | as stage 1 seed 0 | 50k steps, decayed to 70k | 50k: rollout PSNR 21.36, teacher-forced 31.81, test loss 0.000198; the seed spread is 0.59 dB teacher-forced. 70k (raw): 22.56 / 33.89 / 0.000157, within 0.45 dB teacher-forced of r6, r8 and r9. | [stage1_long_seed1](stage1_long_seed1/) |
 | Stage 2 r2 | 2026-12-03 | 18 layers, 48.7M, 2 of 9 cross-frame layers register-only | 50k steps, seed 0 | Rollout PSNR 20.86, teacher-forced 31.15, test loss 0.000218. Teacher-forced −0.07 ± 0.05 dB vs stage 1 seed 0. Decayed to 70k (raw): 22.34 / 33.33 / 0.000172, within 0.6 dB teacher-forced of stage 1 seed 1, r6, r8 and r9. | [stage2_r2_long](stage2_r2_long/) |
 | Stage 2 r4 | 2026-12-03 | 18 layers, 48.7M, 4 of 9 cross-frame layers register-only | 50k steps, seed 0 | Rollout PSNR 21.07 vs copy 17.27; teacher-forced 30.74 vs 21.54. Teacher-forced −0.48 ± 0.05 dB vs stage 1 seed 0, within the seed spread. Cutting the register path costs ≤20%. Decayed to 70k (raw): 22.13 / 32.72, the weakest model there (−0.74 to −1.27 dB teacher-forced vs r6, r8, r9 and stage 1 seed 1). | [stage2_r4_long](stage2_r4_long/) |
@@ -66,11 +66,12 @@ Same 64 clips, after the second decay to 0. Rows fill in as the continuations fi
 
 | Model | GFLOPs/frame | Test loss | Rollout PSNR / LPIPS | Teacher-forced PSNR | Teacher-forced gain over its own 70k (raw, paired) |
 |---|---|---|---|---|---|
-| Stage 1, seed 0 | 5.25 | pending | | | |
+| Stage 1, seed 0 | 5.25 | 0.000122 | 24.00 / 0.174 | 35.51 | +2.29 ± 0.08 |
 | r4 | 4.09 | pending | | | |
 | r6 | 3.51 | 0.000126 | 24.33 / 0.169 | 35.51 | +1.90 ± 0.06 |
 | r9 | 2.65 | 0.000130 | 24.57 / 0.166 | 35.36 | +1.91 ± 0.06 |
 
+- **Stage 1 has caught up.** It gained more from 70k (+2.29 dB) than r6 and r9 (+1.9 dB). Raw, paired, other − stage 1: r6 teacher-forced −0.00 ± 0.08 dB, rollout +0.33 ± 0.30; r9 teacher-forced −0.14 ± 0.07, rollout +0.58 ± 0.28 (at 70k: r6 +0.38 / +0.52, r9 +0.24 / +1.05). So the register-only models' 70k lead was partly a matter of where each run was on its curve. At 140k the patterns are within about 0.1–0.6 dB of each other, and r9 matches stage 1 at half its FLOPs per step, though its rollout lead is only 2 SEM. See [stage 1's README](stage1_long/#continuation-to-140k).
 - **r6 and r9 at 140k are indistinguishable** (r6 − r9, raw, paired: teacher-forced +0.14 ± 0.07 dB, rollout −0.24 ± 0.34 dB), and both gained 1.9 dB from 70k.
 - **r9 gained 1.9 dB teacher-forced from 70k to 140k.** That is more than any gap between models at 70k, so the 70k ranking is a snapshot of models that are still improving fast.
 - **Most of r9's gain came in the second decay** (+1.09 dB in 120k → 140k, against +0.75 dB over the 48k constant-rate steps before it), and its validation loss was still falling 6.6% (raw) over the last 4k steps. See [r9's README](stage2_r9_long/#continuation-to-140k).

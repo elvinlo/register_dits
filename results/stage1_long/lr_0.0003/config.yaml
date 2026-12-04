@@ -56,8 +56,9 @@ train:
     - 0.0003
   - - 140000
     - 0.0
+  decay_start: null
   early_stop:
     start: 80000
     patience: 5
-  decay_start: null
+    metric: either
 run_dir: /home/ubuntu/runs/stage1_long

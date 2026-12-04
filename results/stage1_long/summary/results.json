@@ -153,6 +153,94 @@
    "tf_lpips": 0.0151,
    "copyprev_psnr": 21.5356,
    "copyprev_lpips": 0.122
+  },
+  {
+   "lr": 0.0003,
+   "run": "lr_0.0003",
+   "step": 80000,
+   "test_loss_ema": 0.000178,
+   "test_loss_raw": 0.000201,
+   "ema_vmse_u0.2": 0.003986,
+   "ema_vmse_u0.5": 0.00201,
+   "ema_vmse_u0.8": 0.004314,
+   "psnr": 21.8857,
+   "ssim": 0.692,
+   "lpips": 0.2019,
+   "psnr_first": 33.7066,
+   "psnr_last": 16.2943,
+   "copy_psnr": 17.2662,
+   "copy_lpips": 0.3004,
+   "tf_psnr": 32.6075,
+   "tf_ssim": 0.9319,
+   "tf_lpips": 0.0155,
+   "copyprev_psnr": 21.5356,
+   "copyprev_lpips": 0.122
+  },
+  {
+   "lr": 0.0003,
+   "run": "lr_0.0003",
+   "step": 100000,
+   "test_loss_ema": 0.000169,
+   "test_loss_raw": 0.00018,
+   "ema_vmse_u0.2": 0.003754,
+   "ema_vmse_u0.5": 0.001897,
+   "ema_vmse_u0.8": 0.004046,
+   "psnr": 22.1062,
+   "ssim": 0.6997,
+   "lpips": 0.1978,
+   "psnr_first": 33.8549,
+   "psnr_last": 16.4057,
+   "copy_psnr": 17.2662,
+   "copy_lpips": 0.3004,
+   "tf_psnr": 32.9695,
+   "tf_ssim": 0.937,
+   "tf_lpips": 0.0148,
+   "copyprev_psnr": 21.5356,
+   "copyprev_lpips": 0.122
+  },
+  {
+   "lr": 0.0003,
+   "run": "lr_0.0003",
+   "step": 120000,
+   "test_loss_ema": 0.000153,
+   "test_loss_raw": 0.000159,
+   "ema_vmse_u0.2": 0.00346,
+   "ema_vmse_u0.5": 0.001719,
+   "ema_vmse_u0.8": 0.003516,
+   "psnr": 22.8977,
+   "ssim": 0.7347,
+   "lpips": 0.1784,
+   "psnr_first": 34.2261,
+   "psnr_last": 16.8429,
+   "copy_psnr": 17.2662,
+   "copy_lpips": 0.3004,
+   "tf_psnr": 33.5627,
+   "tf_ssim": 0.9445,
+   "tf_lpips": 0.0132,
+   "copyprev_psnr": 21.5356,
+   "copyprev_lpips": 0.122
+  },
+  {
+   "lr": 0.0003,
+   "run": "lr_0.0003",
+   "step": 140000,
+   "test_loss_ema": 0.000129,
+   "test_loss_raw": 0.000122,
+   "ema_vmse_u0.2": 0.003012,
+   "ema_vmse_u0.5": 0.001452,
+   "ema_vmse_u0.8": 0.003046,
+   "psnr": 23.6158,
+   "ssim": 0.7545,
+   "lpips": 0.1711,
+   "psnr_first": 35.4893,
+   "psnr_last": 16.8033,
+   "copy_psnr": 17.2662,
+   "copy_lpips": 0.3004,
+   "tf_psnr": 34.895,
+   "tf_ssim": 0.9578,
+   "tf_lpips": 0.0114,
+   "copyprev_psnr": 21.5356,
+   "copyprev_lpips": 0.122
   }
  ],
  "args": {
@@ -166,8 +254,8 @@
   "lrs": [
    0.0003
   ],
-  "steps": 70000,
-  "keep_every": 10000,
+  "steps": 140000,
+  "keep_every": 20000,
   "batch": 64,
   "grad_accum": 1,
   "clip_len": 32,
@@ -176,8 +264,10 @@
   "gen_clips": 64,
   "gen_steps": 50,
   "set": [
-   "train.decay_start=50000"
+   "train.lr_points=[[70000, 0.0], [72000, 3.0e-4], [120000, 3.0e-4], [140000, 0.0]]",
+   "train.decay_start=null",
+   "train.early_stop={start: 80000, patience: 5, metric: either}"
   ]
  },
- "hours": 3.87
+ "hours": 9.17
 }

@@ -1,0 +1,13 @@
+/usr/local/lib/python3.12/dist-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/usr/local/lib/python3.12/dist-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+[in#0/rawvideo @ 0x559642ff8880] Stream #0: not enough frames to estimate rate; consider increasing probesize
+{"ckpt": "/home/ubuntu/runs/stage2_r4_long/lr_0.0003/ckpts/step0140000.pt", "step": 140000, "run": "lr_0.0003", "pattern": "FXFRFXFRFXFRFXFRFX", "register_memory": "window", "clips": 64, "context": 8, "new": 24, "steps": 50, "guidance": 1.0, "ema": false, "batch": 32, "device": "cuda", "gpu": "NVIDIA A100-SXM4-80GB", "sec_per_frame_per_batch": 4.5748975922664, "gflops_per_frame_step": 4.092690432, "psnr_mean": 23.661, "psnr_sem": 0.5279, "ssim_mean": 0.7595, "ssim_sem": 0.0126, "lpips_mean": 0.1783, "lpips_sem": 0.0117, "copy_psnr_mean": 17.2662, "copy_psnr_sem": 0.2161, "copy_ssim_mean": 0.5433, "copy_ssim_sem": 0.0074, "copy_lpips_mean": 0.3004, "copy_lpips_sem": 0.0073, "tf_psnr_mean": 35.0477, "tf_psnr_sem": 0.2206, "tf_ssim_mean": 0.9592, "tf_ssim_sem": 0.0012, "tf_lpips_mean": 0.0111, "tf_lpips_sem": 0.0006, "copyprev_psnr_mean": 21.5356, "copyprev_psnr_sem": 0.2168, "copyprev_ssim_mean": 0.6717, "copyprev_ssim_sem": 0.007, "copyprev_lpips_mean": 0.122, "copyprev_lpips_sem": 0.0039}
+                                PSNR mean/first/last  SSIM mean     LPIPS mean/first/last
+model rollout                    23.66 / 35.76 / 16.63      0.759       0.178 / 0.009 / 0.348
+  copy last context frame        17.27 / 21.93 / 16.49      0.543       0.300 / 0.112 / 0.346
+model teacher-forced             35.05 / 35.24 / 34.98      0.959       0.011 / 0.010 / 0.011
+  copy true previous frame       21.54 / 21.93 / 21.74      0.672       0.122 / 0.112 / 0.113
+[eval] -> /home/ubuntu/runs/stage2_r4_long/lr_0.0003/eval/step0140000_raw.json
+RUN_FINISHED

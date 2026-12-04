@@ -74,7 +74,9 @@ v-MSE relative to the "window" arm:
 - **The preliminary run's small negative difference-in-differences** (−0.5 to −0.7 points, under 2 SEM) does not replicate here.
 - **Revisits are not easier even for the control.** In the control arm, v-MSE on 64+ revisits (0.00271 / 0.00100 / 0.00103) is about the same as on first visits (0.00273 / 0.00100 / 0.00092) and higher at noise 0.8. So in these clips there is little measurable headroom for memory at this evaluation: with clean recent frames, the next frame is predictable mostly from the last few frames.
 
-EXTRA_EVALS_PLACEHOLDER
+## Does the 16-frame arm use registers older than 8 frames at all?
+
+Pending (running): the 16-frame arm evaluated with its register window cut back to 8 frames at inference; EMA weights of both arms.
 
 ## What this does and does not show
 

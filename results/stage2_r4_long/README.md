@@ -4,7 +4,7 @@
 - **Training:** lr 3e-4, AdamW, batch 64 × 32 frames, EMA 0.9999, seed 0, 50k steps.
   - 1× A100 80 GB, 0.46 s/step, 6.6 h, 44 GB peak memory.
   - Stage 1 takes 0.61 s/step, so r4 is about 25% faster per step.
-- **Where:** instance tnr-2, `~/runs/stage2_r4_long/lr_0.0003/`, until 70k. The run directory (with `last.pt` at 70k) was then copied to tnr-1 for the continuation to 140k. Checkpoints stay on the instances.
+- **Where:** instance tnr-2, `~/runs/stage2_r4_long/lr_0.0003/`, until 70k. The run directory (with `last.pt` at 70k) was then copied to tnr-1 for the continuation to 140k, which moved to tnr-3 at 85k; see [Continuation to 140k](#continuation-to-140k). Checkpoints stay on the instances (80k on tnr-1, 100k–140k on tnr-3).
 - **Command:** `python scripts/baseline.py --config configs/stage2_r4.yaml --data ~/memory_maze --out ~/runs/stage2_r4_long --lrs 3e-4 --steps 50000 --keep-every 10000`
 - **Code:** commit 8c9d20f, clean tree (see `lr_0.0003/run_info_0.json`).
 
@@ -87,6 +87,62 @@ Paired over the same 64 clips (mean ± SEM):
   - In clip 0, both 70k weights draw a blue strip on the far pink wall from generated frame 3 on; the truth has small blue targets on the floor in front of it. r6 keeps the wall clean.
   - In clip 3, r4 keeps the yellow wall for longer than at 50k (as stage 1 seed 1 does), then invents a brown wall and an oversized red target; r6 invents the brown wall without the target.
   - In clip 1, r4 invents dark-red side walls (as stage 1 seed 1 does at 70k); r6 keeps them blue. In clip 2, every r4 checkpoint invents a salmon strip and a large green target where the truth is a light-blue wall with small green targets.
+
+## Continuation to 140k
+
+- **Schedule:** resumed from the decayed 70k checkpoint. The learning rate re-warms 0 → 3e-4 over 2k steps, holds until 120k, then decays linearly to 0 at 140k. 0.45 s/step, 44 GB peak.
+- **History** (all in `console_rewarm.log`; `log.jsonl` has `resumed` events at 70000, 75000 and 85000):
+  - Started on tnr-1 by `scripts/rewarm_after.sh`.
+  - Restarted at 75k with `train.early_stop={start: 80000, patience: 5, metric: either}`, the switch made for every continuation after r6's EMA scare.
+  - Paused at 85k (05:39 UTC) to free tnr-1 for r9's run toward convergence, at the user's request. Resumed on tnr-3 from the 85k checkpoint at 07:49 UTC.
+  - The pause meant the 80k checkpoint stayed on tnr-1 and missed its full evaluation; it was evaluated later on tnr-0 (`console_eval80k_tnr0.log`).
+  - Early stopping never fired, so no cooldown was needed (`console_cool.log`). `console_raw.log` is the raw-weight evaluation at 140k.
+- **Training health:** no non-finite gradients and no loss spikes.
+
+Full evaluations on the same 64 clips. Test loss is on 256 clips.
+
+| Step | Weights | Test loss | Rollout PSNR / SSIM / LPIPS | Teacher-forced PSNR / LPIPS |
+|---|---|---|---|---|
+| 70k | EMA | 0.000195 | 21.96 / 0.696 / 0.200 | 32.27 / 0.016 |
+| 70k | raw | 0.000190 | 22.13 / 0.703 / 0.198 | 32.72 / 0.015 |
+| 80k | EMA | 0.000193 | 21.76 / 0.691 / 0.205 | 32.17 / 0.017 |
+| 100k | EMA | 0.000189 | 22.06 / 0.704 / 0.187 | 32.29 / 0.016 |
+| 120k | EMA | 0.000165 | 22.96 / 0.735 / 0.179 | 33.20 / 0.014 |
+| 140k | EMA | 0.000140 | 23.58 / 0.750 / 0.178 | 34.44 / 0.012 |
+| **140k** | **raw** | **0.000131** | **23.66 / 0.759 / 0.178** | **35.05 / 0.011** |
+
+Paired over the same 64 clips (mean ± SEM):
+
+| | Teacher-forced PSNR | Rollout PSNR | LPIPS |
+|---|---|---|---|
+| 80k − 70k (EMA) | −0.10 ± 0.03 | −0.20 ± 0.15 | +0.01 ± 0.00 |
+| 100k − 80k (EMA) | +0.12 ± 0.05 | +0.30 ± 0.19 | −0.02 ± 0.01 |
+| 120k − 100k (EMA) | +0.91 ± 0.04 | +0.91 ± 0.18 | −0.01 ± 0.00 |
+| 140k − 120k (EMA) | +1.24 ± 0.04 | +0.62 ± 0.21 | −0.00 ± 0.01 |
+| 140k − 70k (EMA) | +2.18 ± 0.07 | +1.62 ± 0.29 | −0.02 ± 0.01 |
+| **140k raw − 70k raw** | **+2.33 ± 0.07** | **+1.53 ± 0.23** | −0.02 ± 0.01 |
+| 140k raw − 140k EMA | +0.60 ± 0.03 | +0.08 ± 0.15 | +0.00 ± 0.00 |
+
+- **r4 gained as much as stage 1** from the continuation: +2.33 dB teacher-forced, against +2.29 for stage 1 and +1.90 / +1.91 for r6 / r9. Most of it came in the second decay (+1.24 dB in 120k → 140k).
+- **It is still the weakest of the four at 140k** (raw, paired; r4 − other):
+
+  | | Teacher-forced PSNR | Rollout PSNR | At 70k: teacher-forced / rollout |
+  |---|---|---|---|
+  | stage 1 | −0.46 ± 0.06 | −0.34 ± 0.25 | −0.50 ± 0.06 / −0.01 ± 0.27 |
+  | r6 | −0.46 ± 0.06 | −0.67 ± 0.26 | −0.89 ± 0.06 / −0.53 ± 0.29 |
+  | r9 | −0.32 ± 0.06 | −0.91 ± 0.29 | −0.74 ± 0.08 / −1.05 ± 0.30 |
+
+  - Against stage 1 the teacher-forced gap is unchanged (−0.50 → −0.46 dB). Against r6 and r9 it halved, because r4 gained more.
+  - Test loss: r4 0.000131, against stage 1 0.000122, r6 0.000126, r9 0.000130.
+  - So the ranking is not monotonic in the number of register-only layers: 4 of 9 is worst, 6 of 9 and 0 of 9 are level, 9 of 9 is close behind. With one seed per pattern, and seed spread of 0.67 dB at 70k for stage 1, this ordering is not reliable.
+- **Still not converged.** Validation loss per 10k steps (raw / EMA) at 3e-4: −6.9 / −1.6% (80k → 90k), −5.0 / −0.3%, −5.2 / −4.5%, −5.3 / −8.4% (110k → 120k). During the decay: −15.3 / −8.1% (120k → 130k), and still −5.4 / −3.3% over the last 4k. Both minima are at 140k. The re-warm first cost 18% raw validation loss (1.80 → 2.13 ×10⁻⁴ in 4k steps).
+- **Raw weights beat the EMA after the decay** on teacher-forced PSNR (+0.60 ± 0.03 dB), but not on rollouts (+0.08 ± 0.15).
+- **Rollout PSNR at generated frames 1 / 8 / 16 / 24:** 70k (raw) 32.86 / 23.91 / 19.15 / 16.33; 140k (EMA) 35.03 / 26.09 / 20.17 / 16.71; 140k (raw) 35.76 / 26.23 / 19.95 / 16.63.
+- **Samples at 140k** (`step0140000_samples.png`, `step0140000_raw_samples.png`): geometry and camera motion hold for all 24 frames.
+  - Clip 0: the dark-red wall at the left frame edge lingers for the first generated frames, and the small blue floor targets are lost.
+  - Clip 1: after the turn it invents dark-red walls, as every model does.
+  - Clip 3: after the yellow wall it invents salmon and brown walls with small red targets, not the oversized ones other models draw.
+- **Evaluate raw weights:** `python -m regdit.evaluate ~/runs/stage2_r4_long/lr_0.0003/ckpts/step0140000.pt --data ~/memory_maze/prepared/eval --clips 64 --context 8 --new 24 --steps 50 --batch 32 --save-videos 8 --raw-weights --tag raw` (on tnr-3)
 
 ## Samples (`lr_0.0003/eval/step0050000_samples.png`; rows per clip: ground truth, rollout, teacher-forced)
 - **Geometry and camera motion:** followed closely through all 24 frames in every clip.

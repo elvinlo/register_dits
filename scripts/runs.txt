@@ -2,7 +2,9 @@
 # scripts/queue_after.sh). Tag "decay": the same run resumed 50k -> 70k with the learning rate decayed to 0
 # (scripts/extend_after.sh; console ~/runs/<exp>_decay.console), in the order each host runs them. Tag "rewarm": the
 # decayed 70k run continued to 140k (lr re-warmed to 3e-4, decayed again from 120k; scripts/rewarm_after.sh; console
-# ~/runs/<exp>_rewarm.console). r4's run directory moves from tnr-2 to tnr-1 for its continuation.
+# ~/runs/<exp>_rewarm.console). r4's run directory moves from tnr-2 to tnr-1 for its continuation, and (paused at 85k
+# on 2026-12-04) to tnr-3, where it resumes after Q2. stage2_r9_conv: r9 continued from its decayed 140k checkpoint
+# at lr 1e-4 toward convergence (tnr-1, console ~/runs/stage2_r9_conv_rewarm.console).
 tnr-0 stage1_long
 tnr-0 stage2_r8_long
 tnr-0 stage2_r8_long decay
@@ -12,7 +14,7 @@ tnr-1 stage2_r2_long
 tnr-1 stage1_noreg_long
 tnr-1 stage2_r2_long decay
 tnr-1 stage1_noreg_long decay
-tnr-1 stage2_r4_long rewarm
+tnr-1 stage2_r9_conv rewarm
 tnr-2 stage2_r4_long
 tnr-2 stage2_r6_long
 tnr-2 stage2_r6_long decay
@@ -23,3 +25,4 @@ tnr-3 stage2_r9_long
 tnr-3 stage2_r9_long decay
 tnr-3 stage1_long_seed1 decay
 tnr-3 stage2_r9_long rewarm
+tnr-3 stage2_r4_long rewarm

@@ -1,4 +1,4 @@
-# Stage 2, r9: all 9 cross-frame layers register-only (50k steps, then decay to 70k)
+# Stage 2, r9: all 9 cross-frame layers register-only (50k steps, decay to 70k, continued to 140k)
 
 - **What:** pattern `FRFRFRFRFRFRFRFRFR`. No layer lets patches attend across frames.
   - All history reaches a frame through its 8 registers: the registers attend to past registers in the R layers, and patches read their own frame's registers in the F layers.
@@ -16,6 +16,10 @@
   - `lr_0.0003/config.yaml` is the 70k config; `config_until_50000.yaml` is the original one.
   - `log.jsonl` covers both phases. Every step appears once, with a `resumed` event at 50000.
   - `console.log` and `console_decay.log` are the two phases' consoles.
+- **Continuation (70k → 140k):** resumed from the decayed 70k checkpoint. The learning rate re-warms 0 → 3e-4 over 2k steps, holds until 120k, then decays linearly to 0 at 140k. See [Continuation to 140k](#continuation-to-140k).
+  - `python scripts/baseline.py --config configs/stage2_r9.yaml --data ~/memory_maze --out ~/runs/stage2_r9_long --lrs 3e-4 --steps 140000 --keep-every 20000 --set "train.lr_points=[[70000, 0.0], [72000, 3.0e-4], [120000, 3.0e-4], [140000, 0.0]]" train.decay_start=null "train.early_stop={start: 80000, patience: 5}"`, queued by `scripts/rewarm_after.sh`.
+  - Early stopping (EMA validation loss, patience 5 validations) never fired, so no cooldown run was needed. 0.25 s/step, 4.9 h, 24.5 GB peak.
+  - `config_until_70000.yaml` is the 70k config; `console_rewarm.log` (and `console_20261203-232336.log`) is the continuation's console. `log.jsonl` has a second `resumed` event at 70000.
 
 ## Training health
 - No non-finite gradients and no loss spikes.
@@ -75,6 +79,42 @@ Paired over the same 64 clips (mean ± SEM):
 - **Not converged.** Validation loss per 4k steps (raw / EMA): −4.2 / −4.3% at 40k→44k and −3.1 / −3.7% at 46k→50k under the constant learning rate, then −5 to −8% / −3 to −4% during the decay, and still −4.5 / −3.0% over the last 4k. Teacher-forced PSNR gained more in the second half of the decay than in the first. A longer constant-rate phase, branched from the 50k checkpoint, would likely help.
 - **Samples at 70k** (`step0070000_samples.png`, `step0070000_raw_samples.png`) look like those at 50k: the same invented rooms in clips 2 and 3. In clip 4 the rollout now produces red targets of the right color, but they grow far too large.
 - **Evaluate raw weights:** `python -m regdit.evaluate ~/runs/stage2_r9_long/lr_0.0003/ckpts/step0070000.pt --data ~/memory_maze/prepared/eval --clips 64 --context 8 --new 24 --steps 50 --batch 32 --save-videos 8 --raw-weights --tag raw`
+
+## Continuation to 140k
+
+Full evaluations on the same 64 clips. Test loss is on 256 clips.
+
+| Step | Weights | Test loss | Rollout PSNR / SSIM / LPIPS | Teacher-forced PSNR / LPIPS |
+|---|---|---|---|---|
+| 70k | EMA | 0.000187 | 22.69 / 0.724 / 0.189 | 33.01 / 0.016 |
+| 70k | raw | 0.000180 | 23.18 / 0.736 / 0.174 | 33.46 / 0.015 |
+| 80k | EMA | 0.000185 | 22.96 / 0.730 / 0.180 | 32.79 / 0.016 |
+| 100k | EMA | 0.000177 | 22.88 / 0.730 / 0.179 | 33.07 / 0.015 |
+| 120k | EMA | 0.000157 | 23.34 / 0.745 / 0.174 | 33.77 / 0.013 |
+| 140k | EMA | 0.000137 | 24.31 / 0.773 / 0.167 | 34.86 / 0.012 |
+| **140k** | **raw** | **0.000130** | **24.57 / 0.784 / 0.166** | **35.36 / 0.011** |
+
+Paired over the same 64 clips (mean ± SEM):
+
+| | Teacher-forced PSNR | Rollout PSNR | LPIPS |
+|---|---|---|---|
+| 80k − 70k (EMA) | −0.22 ± 0.02 | +0.27 ± 0.18 | −0.01 ± 0.01 |
+| 100k − 80k (EMA) | +0.28 ± 0.03 | −0.08 ± 0.13 | −0.00 ± 0.00 |
+| 120k − 100k (EMA) | +0.69 ± 0.03 | +0.45 ± 0.20 | −0.01 ± 0.00 |
+| 140k − 120k (EMA) | +1.09 ± 0.03 | +0.97 ± 0.28 | −0.01 ± 0.01 |
+| 140k − 70k (EMA) | +1.85 ± 0.06 | +1.62 ± 0.25 | −0.02 ± 0.01 |
+| **140k raw − 70k raw** | **+1.91 ± 0.06** | **+1.39 ± 0.26** | −0.01 ± 0.01 |
+| 140k raw − 140k EMA | +0.50 ± 0.03 | +0.27 ± 0.10 | −0.00 ± 0.00 |
+
+- **Doubling the steps gained 1.9 dB teacher-forced (raw vs raw).** That is more than any gap between models at 70k (largest 1.27 dB), so rankings at a single budget are only a snapshot.
+- **The re-warm costs before it pays.** Raw validation loss jumped 23% in the first 4k steps (1.73 → 2.13 ×10⁻⁴), and the EMA at 80k is 0.22 dB below the 70k EMA teacher-forced. The raw validation loss of the decayed 70k model (1.73) was regained only around 110k (1.70).
+- **Most of the gain comes from the second decay:** +1.09 dB teacher-forced in 120k → 140k, against +0.75 dB over the 48k constant-rate steps before it. At 3e-4 the loss is dominated by learning-rate noise; the constant phase still improves the model underneath, but that only shows after a decay.
+- **Still not converged.** Validation loss per 10k steps at 3e-4: raw −6.3 / −6.2 / −6.1 / −3.0% (80k → 120k), EMA −1.6 / −3.2 / −5.8 / −5.8%. During the decay: −11.8% (120k → 130k), and still −6.6% raw / −3.0% EMA over the last 4k. Both minima are at 140k.
+- **Raw weights again beat the EMA after the decay** (+0.50 ± 0.03 dB teacher-forced), as at 70k (+0.45).
+- **The gain sits in the near frames.** Rollout PSNR at generated frames 1 / 8 / 16 / 24: 33.66 / 24.72 / 19.62 / 16.62 at 70k (EMA), 36.09 / 27.63 / 20.87 / 17.29 at 140k (raw). Frame 24 moves 0.7 dB; there the model invents unseen content.
+- **Samples at 140k** (`step0140000_samples.png`, `step0140000_raw_samples.png`): geometry and camera motion hold for all 24 frames. After the turn in clip 2 the rollout invents a dark red room. In clip 4 the yellow wall is right, but then a salmon room with oversized red targets appears, as at 70k.
+- **Evaluate raw weights:** `python -m regdit.evaluate ~/runs/stage2_r9_long/lr_0.0003/ckpts/step0140000.pt --data ~/memory_maze/prepared/eval --clips 64 --context 8 --new 24 --steps 50 --batch 32 --save-videos 8 --raw-weights --tag raw` (run while Q2 shared the GPU).
+- **Q2 base:** this 140k checkpoint is frozen as `~/runs/q2/stage2_r9_long_base.pt` and is the starting point of both Q2 arms.
 
 ## Samples (`lr_0.0003/eval/step0050000_samples.png`)
 - Geometry and camera motion are followed for all 24 frames, as in stage 1.

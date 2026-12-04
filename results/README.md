@@ -12,7 +12,7 @@ log, config, metric and sample except checkpoints, which stay on the GPU instanc
 | Stage 2 r4 | 2026-12-03 | 18 layers, 48.7M, 4 of 9 cross-frame layers register-only | 50k steps, seed 0 | Rollout PSNR 21.07 vs copy 17.27; teacher-forced 30.74 vs 21.54. Teacher-forced −0.48 ± 0.05 dB vs stage 1 seed 0, within the seed spread. Cutting the register path costs ≤20%. Decayed to 70k (raw): 22.13 / 32.72, the weakest model there (−0.74 to −1.27 dB teacher-forced vs r6, r8, r9 and stage 1 seed 1). | [stage2_r4_long](stage2_r4_long/) |
 | Stage 2 r6 | 2026-12-03 | 18 layers, 48.7M, 6 of 9 register-only | 50k steps, seed 0 | Rollout PSNR 21.44, teacher-forced 31.60, test loss 0.000218. Between the two stage 1 seeds. | [stage2_r6_long](stage2_r6_long/) |
 | Stage 2 r8 | 2026-12-03 | 18 layers, 48.7M, 8 of 9 register-only (one full cross-frame layer) | 50k steps, seed 0 | Best at 50k: teacher-forced 31.96 (above both stage 1 seeds), rollout 21.69, test loss 0.000209, at 56% of stage 1's compute. | [stage2_r8_long](stage2_r8_long/) |
-| Stage 2 r9 | 2026-12-03 | 18 layers, 48.7M, all 9 register-only (no patch attention across frames) | 50k steps, seed 0 | Rollout PSNR 21.76 (best so far), teacher-forced 31.40, test loss 0.000222, at half of stage 1's compute. | [stage2_r9_long](stage2_r9_long/) |
+| Stage 2 r9 | 2026-12-03 | 18 layers, 48.7M, all 9 register-only (no patch attention across frames) | 50k steps, seed 0, decayed to 70k, continued to 140k | Rollout PSNR 21.76 (best so far), teacher-forced 31.40, test loss 0.000222, at half of stage 1's compute. 70k (raw): 23.18 / 33.46 / 0.000180. 140k (raw): 24.57 / 35.36 / 0.000130, +1.91 dB teacher-forced over 70k; not converged. Its 140k checkpoint is the Q2 base. | [stage2_r9_long](stage2_r9_long/) |
 | Stage 1 without registers | 2026-12-03 | 18 layers, 48.7M, standard pattern, 0 registers | 50k steps, seed 0, decayed to 70k | Rollout PSNR 21.36, teacher-forced 31.52, test loss 0.000204: between the two stage 1 seeds, so stage 1 does not need its registers. 4.61 GFLOPs per frame. Decayed to 70k (raw): 22.26 / 33.48 / 0.000164, again between the two seeds. | [stage1_noreg_long](stage1_noreg_long/) |
 
 Conventions:
@@ -56,8 +56,23 @@ Paired teacher-forced PSNR against stage 1 seed 0 (mean ± SEM over clips):
 - **r4 is the one outlier at 70k:** 0.74–1.27 dB teacher-forced below r6, r8, r9 and stage 1 seed 1 (0.50 below seed 0), about the same gaps as at 50k. r2 and r6 on either side of it are not worse (at 70k r2 is +0.61 ± 0.06 dB above r4), so with one seed per pattern this looks like a bad seed rather than a trend in the number of register-only layers.
 - **Rollout PSNR** cannot tell any model apart. r9's +0.69 ± 0.24 over seed 0 is the largest difference.
 - **Edge content:** in quick evaluations at 30k–40k, r4, r6 and r9 moved a pink patch seen at the frame edge into the middle of the frame (clip 3); stage 1 did not. This is one clip only.
-- **Next:** every model is being extended 50k → 70k with a linear learning-rate decay to 0. The 70k checkpoint becomes the equal-budget comparison.
+- **Next:** stage 1 seed 0, r4, r6 and r9 are continued 70k → 140k (re-warm to 3e-4, hold to 120k, decay to 0 at 140k). The 140k checkpoints are a second equal-step comparison; see below.
 - **Not converged (r9, the first to finish):** under the constant learning rate the validation loss still fell about 4% per 4k steps at 50k, and the decay gained 1.6 dB teacher-forced PSNR (EMA) — more than any gap between models at 50k. Stage 1 seed 1 behaves the same (+1.63 dB from the decay; validation loss still −2.9% (EMA) over the last 4k). Continuations 70k → 140k (re-warmed learning rate, early stopping) are running for stage 1 seed 0, r4, r6 and r9.
+
+### Q1 at 140k (continued and decayed again; raw weights)
+
+Same 64 clips, after the second decay to 0. Rows fill in as the continuations finish.
+
+| Model | GFLOPs/frame | Test loss | Rollout PSNR / LPIPS | Teacher-forced PSNR | Teacher-forced gain over its own 70k (raw, paired) |
+|---|---|---|---|---|---|
+| Stage 1, seed 0 | 5.25 | pending | | | |
+| r4 | 4.09 | pending | | | |
+| r6 | 3.51 | pending | | | |
+| r9 | 2.65 | 0.000130 | 24.57 / 0.166 | 35.36 | +1.91 ± 0.06 |
+
+- **r9 gained 1.9 dB teacher-forced from 70k to 140k.** That is more than any gap between models at 70k, so the 70k ranking is a snapshot of models that are still improving fast.
+- **Most of r9's gain came in the second decay** (+1.09 dB in 120k → 140k, against +0.75 dB over the 48k constant-rate steps before it), and its validation loss was still falling 6.6% (raw) over the last 4k steps. See [r9's README](stage2_r9_long/#continuation-to-140k).
+- **Caveats for every comparison here:** no model is converged; one seed per pattern (the two stage 1 seeds differ by 0.67 dB at 70k); and the comparisons are step-matched, not compute-matched (r9 uses half of stage 1's FLOPs per step). Only decayed checkpoints with raw weights are compared.
 
 ## Data repetition and overfitting check (2026-12-03)
 - **Data:** 2,900 training trajectories (one Memory Maze 9×9 archive, about 10% of the official set), each 1,001 frames in its own random maze. That gives 2.9M frames and about 2.8M distinct 32-frame clips.

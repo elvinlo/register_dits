@@ -1,10 +1,10 @@
-# Stage 2, r4: 4 of 9 cross-frame layers register-only (50k steps)
+# Stage 2, r4: 4 of 9 cross-frame layers register-only (50k steps, then decayed to 70k)
 
 - **What:** the 18-layer model with pattern `FXFRFXFRFXFRFXFRFX`. Layers 4, 8, 12 and 16 are register-only (R): only the 8 registers per frame attend across frames, and patches skip those blocks. 48.7M parameters, 4.09 GFLOPs per frame, against 5.25 for stage 1 (22% less).
 - **Training:** lr 3e-4, AdamW, batch 64 × 32 frames, EMA 0.9999, seed 0, 50k steps.
   - 1× A100 80 GB, 0.46 s/step, 6.6 h, 44 GB peak memory.
   - Stage 1 takes 0.61 s/step, so r4 is about 25% faster per step.
-- **Where:** instance tnr-2, `~/runs/stage2_r4_long/lr_0.0003/`. Checkpoints stay there.
+- **Where:** instance tnr-2, `~/runs/stage2_r4_long/lr_0.0003/`, until 70k. The run directory (with `last.pt` at 70k) was then copied to tnr-1 for the continuation to 140k. Checkpoints stay on the instances.
 - **Command:** `python scripts/baseline.py --config configs/stage2_r4.yaml --data ~/memory_maze --out ~/runs/stage2_r4_long --lrs 3e-4 --steps 50000 --keep-every 10000`
 - **Code:** commit 8c9d20f, clean tree (see `lr_0.0003/run_info_0.json`).
 
@@ -49,6 +49,44 @@ Paired per-clip differences (mean ± SEM over 64 clips):
 - **Rollout PSNR** separates none of the models.
 - **Test loss:** r2 is 2% above stage 1 seed 0, and r4 is 6.5% above. The two stage 1 seeds differ by 7.5%.
 - **Per unit of compute**, r2 and r4 are cheaper (11% and 22% fewer FLOPs per frame), and their quality loss is no larger than the seed-to-seed spread.
+
+## Decay to 70k
+The run was resumed from 50k with the learning rate falling linearly from 3e-4 to 0 at 70k (`scripts/extend_after.sh`, `train.decay_start=50000`; 0.50 s/step, 2.8 h). It had no loss spikes and no non-finite gradients; the logged learning rate follows the schedule exactly, with one resumed event at 50k. Console: `console_decay.log`; the 50k config is kept as `lr_0.0003/config_until_50000.yaml`.
+
+| Step | Weights | Test loss (256 clips) | Rollout PSNR / SSIM / LPIPS | Teacher-forced PSNR / LPIPS |
+|---|---|---|---|---|
+| 50k | EMA | 0.000228 | 21.07 / 0.667 / 0.217 | 30.74 / 0.021 |
+| 60k | EMA | 0.000209 | 21.74 / 0.689 / 0.198 | 31.51 / 0.018 |
+| 70k | EMA | 0.000195 | 21.96 / 0.696 / 0.200 | 32.27 / 0.016 |
+| **70k** | **raw** | **0.000190** | **22.13 / 0.703 / 0.198** | **32.72 / 0.015** |
+
+Paired over the same 64 clips (mean ± SEM):
+
+| | Teacher-forced PSNR | Rollout PSNR |
+|---|---|---|
+| 60k − 50k (EMA) | +0.77 ± 0.04 | +0.67 ± 0.16 |
+| 70k − 60k (EMA) | +0.76 ± 0.03 | +0.22 ± 0.16 |
+| 70k − 50k (EMA) | +1.53 ± 0.05 | +0.89 ± 0.19 |
+| 70k raw − 70k EMA | +0.45 ± 0.03 | +0.17 ± 0.16 |
+
+- **The decay added 1.53 dB teacher-forced PSNR**, slightly less than the other models (+1.55 to +1.63).
+- **At 70k the raw weights beat the EMA** by 0.45 dB teacher-forced; rollout +0.17 ± 0.16 is within the error.
+- **r4 is the weakest model at 70k.** Paired, all raw (r4 − other):
+
+  | | Teacher-forced PSNR | Rollout PSNR |
+  |---|---|---|
+  | vs stage 1 seed 1 | −1.17 ± 0.07 | −0.43 ± 0.28 |
+  | vs r6 | −0.89 ± 0.06 | −0.53 ± 0.29 |
+  | vs r8 | −1.27 ± 0.06 | −1.09 ± 0.32 |
+  | vs r9 | −0.74 ± 0.08 | −1.05 ± 0.30 |
+
+  At 50k (EMA) the teacher-forced gaps were already −0.86 to r6, −1.22 to r8 and −0.66 to r9, so the decay preserves them. Every teacher-forced gap exceeds the 0.59 dB seed spread of stage 1, yet r4 sits between r2 and r6, which were both better at 50k (r2's 70k is pending). With one seed per pattern this cannot be separated from a bad seed; it does not form a trend in the number of register-only layers.
+- **Rollout PSNR at generated frames 1 / 8 / 16 / 24:** 50k 31.03 / 23.10 / 18.35 / 15.59; 70k EMA 32.86 / 23.91 / 19.15 / 16.33; 70k raw 33.31 / 23.83 / 19.40 / 16.07.
+- **Not converged.** Validation loss per 4k steps (raw / EMA): −3.6 / −3.7% at 40k→44k and −2.0 / −3.5% at 46k→50k under the constant learning rate; −3.7 to −8.0% / −3.2 to −3.4% during the decay, and −4.7 / −2.5% over the last 4k. Teacher-forced PSNR gained as much in the second half of the decay (+0.76) as in the first (+0.77).
+- **Samples at 70k** (`step0070000_samples.png`, `step0070000_raw_samples.png`, compared with 50k and with r6 at 70k):
+  - In clip 0, both 70k weights draw a blue strip on the far pink wall from generated frame 3 on; the truth has small blue targets on the floor in front of it. r6 keeps the wall clean.
+  - In clip 3, r4 keeps the yellow wall for longer than at 50k (as stage 1 seed 1 does), then invents a brown wall and an oversized red target; r6 invents the brown wall without the target.
+  - In clip 1, r4 invents dark-red side walls (as stage 1 seed 1 does at 70k); r6 keeps them blue. In clip 2, every r4 checkpoint invents a salmon strip and a large green target where the truth is a light-blue wall with small green targets.
 
 ## Samples (`lr_0.0003/eval/step0050000_samples.png`; rows per clip: ground truth, rollout, teacher-forced)
 - **Geometry and camera motion:** followed closely through all 24 frames in every clip.

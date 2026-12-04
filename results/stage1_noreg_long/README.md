@@ -1,4 +1,4 @@
-# Stage 1 without registers (50k steps)
+# Stage 1 without registers (50k steps, then decayed to 70k)
 
 - **What:** the stage 1 model (pattern `FXFXFXFXFXFXFXFXFX`, every cross-frame layer full) with no register tokens (`model.registers=0`). 48.7M parameters, 4.61 GFLOPs per frame, against 5.25 for stage 1 with 8 registers.
 - **Question:** do registers help even when nothing forces information through them?
@@ -37,6 +37,46 @@
 - **Registers do not help stage 1.** Without them, the model lies between the two stage 1 seeds on every measure, and its test loss (0.000204) is between theirs (0.000214 and 0.000198).
 - It saves 12% of the compute per frame.
 - **For Q1 this means** the register-only models are not just "stage 1 with useful registers". Stage 1 does not need its registers. The R layers create a use for them.
+
+## Decay to 70k
+The run was resumed from 50k with the learning rate falling linearly from 3e-4 to 0 at 70k (`scripts/extend_after.sh`, `train.decay_start=50000`; 0.51 s/step, 3.0 h). It had no loss spikes and no non-finite gradients; the logged learning rate follows the schedule exactly, with one resumed event at 50k. Console: `console_decay.log`; the 50k config is kept as `lr_0.0003/config_until_50000.yaml`.
+
+| Step | Weights | Test loss (256 clips) | Rollout PSNR / SSIM / LPIPS | Teacher-forced PSNR / LPIPS |
+|---|---|---|---|---|
+| 50k | EMA | 0.000204 | 21.36 / 0.679 / 0.205 | 31.52 / 0.018 |
+| 60k | EMA | 0.000185 | 21.79 / 0.691 / 0.200 | 32.30 / 0.016 |
+| 70k | EMA | 0.000171 | 22.07 / 0.701 / 0.198 | 33.07 / 0.015 |
+| **70k** | **raw** | **0.000164** | **22.26 / 0.706 / 0.196** | **33.48 / 0.014** |
+
+Paired over the same 64 clips (mean ± SEM):
+
+| | Teacher-forced PSNR | Rollout PSNR |
+|---|---|---|
+| 60k − 50k (EMA) | +0.78 ± 0.03 | +0.43 ± 0.22 |
+| 70k − 60k (EMA) | +0.77 ± 0.04 | +0.28 ± 0.17 |
+| 70k − 50k (EMA) | +1.55 ± 0.05 | +0.71 ± 0.21 |
+| 70k raw − 70k EMA | +0.41 ± 0.03 | +0.19 ± 0.19 |
+
+- **The decay added 1.55 dB teacher-forced PSNR** (all models: +1.53 to +1.63); the raw weights beat the EMA by 0.41 dB.
+- **Still no sign that stage 1 needs its registers.** At 70k (all raw, paired; no registers − other):
+
+  | | Teacher-forced PSNR | Rollout PSNR |
+  |---|---|---|
+  | stage 1, seed 0 | +0.26 ± 0.07 | +0.12 ± 0.23 |
+  | stage 1, seed 1 | −0.41 ± 0.07 | −0.31 ± 0.23 |
+  | r2 | +0.15 ± 0.06 | −0.08 ± 0.24 |
+  | r4 | +0.76 ± 0.05 | +0.13 ± 0.30 |
+  | r6 | −0.13 ± 0.06 | −0.40 ± 0.24 |
+  | r8 | −0.51 ± 0.07 | −0.96 ± 0.37 |
+  | r9 | +0.02 ± 0.08 | −0.93 ± 0.31 |
+
+  It again lies between the two stage 1 seeds (33.22 and 33.89 dB teacher-forced; test loss 0.000164 between 0.000175 and 0.000157), as at 50k, at 12% less compute.
+- **Rollout PSNR at generated frames 1 / 8 / 16 / 24:** 50k 31.68 / 23.20 / 18.31 / 16.13; 70k EMA 33.36 / 24.26 / 19.15 / 16.28; 70k raw 33.73 / 24.36 / 19.31 / 16.76.
+- **Not converged.** Validation loss per 4k steps (raw / EMA): −4.1 / −4.6% at 40k→44k and −6.0 / −4.0% at 46k→50k under the constant learning rate; −5.5 to −6.4% / −3.6 to −4.0% during the decay, and −5.7 / −3.0% over the last 4k.
+- **Samples at 70k** (`step0070000_samples.png`, `step0070000_raw_samples.png`, compared with 50k and with stage 1 seed 0 at 70k):
+  - In clip 0 it loses the small blue floor targets that stage 1 seed 0 keeps for 9 generated frames.
+  - In clip 3 it keeps the yellow wall to the end (the truth turns green) and grows an oversized red target, as seed 1 and the register-only models do; seed 0 does not.
+  - In clip 2 the 70k EMA keeps the unseen far wall light blue, close to the truth, while the raw weights invent a pale green and pink strip. Both draw the large green target in the foreground that seed 0 also invents.
 
 ## Samples (`lr_0.0003/eval/step0050000_samples.png`)
 Compared side by side with stage 1 seed 0 on the same clips:

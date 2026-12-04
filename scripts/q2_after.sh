@@ -13,11 +13,13 @@
 # 65 frames, and earlier targets are off-distribution for the "all" arm only. WEIGHTS (default "raw ema"): which
 # weights of the arms to evaluate. ARMS (default "all window"): the model.register_memory value of each arm ("all",
 # "window" or a number of frames N, e.g. "16 window"); every arm is compared with the "window" arm.
+# EXTRA: more key=value overrides for the fine-tunes, e.g. "train.resume=true" to continue arms from their last.pt
+# (with a new STEPS: before the decay starts the schedule does not depend on STEPS).
 # SKIP_BASE=1 skips the base model's evaluation (when another host runs it, e.g. arms split across two GPUs).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 BASE=$1; PATTERN=$2
-STEPS=${STEPS:-10000}; LR=${LR:-1.0e-4}; T_MIN=${T_MIN:-8}; WEIGHTS=${WEIGHTS:-raw ema}; ARMS=${ARMS:-all window}; SKIP_BASE=${SKIP_BASE:-0}
+STEPS=${STEPS:-10000}; LR=${LR:-1.0e-4}; T_MIN=${T_MIN:-8}; WEIGHTS=${WEIGHTS:-raw ema}; ARMS=${ARMS:-all window}; SKIP_BASE=${SKIP_BASE:-0}; EXTRA=${EXTRA:-}
 WAIT=${WAIT:-$HOME/runs/${BASE}_rewarm.console}
 until grep -aq RUN_FINISHED "$WAIT" 2>/dev/null; do sleep 60; done
 source .venv/bin/activate
@@ -32,7 +34,7 @@ EV="--data $HOME/memory_maze/prepared/eval --t-min $T_MIN"
     python -m regdit.train configs/stage3a.yaml name="q2_${BASE}_${MEM}" run_dir="$HOME/runs/q2" init_from="$CK" \
       model.pattern="$PATTERN" model.register_memory="$MEM" data.train="$HOME/memory_maze/prepared/train" \
       data.val="$HOME/memory_maze/prepared/eval" train.steps="$STEPS" train.lr="$LR" train.decay_start=$((STEPS * 8 / 10)) \
-      train.keep_every=0 train.quick_eval.enabled=false > "$HOME/runs/q2_${BASE}_${MEM}.console" 2>&1 &
+      train.keep_every=0 train.quick_eval.enabled=false $EXTRA > "$HOME/runs/q2_${BASE}_${MEM}.console" 2>&1 &
   done
   wait
   echo "$(date) q2: fine-tunes done; evaluating"

@@ -1,0 +1,7 @@
+{
+ "ckpt": "/home/ubuntu/runs/q2/q2_stage2_r9_conv_16/last.pt",
+ "step": 25000,
+ "weights": "raw",
+ "register_memory": 16,
+ "pattern": "FRFRFRFRFRFRFRFRFR"
+}

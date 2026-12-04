@@ -1,6 +1,6 @@
 # Q2: can registers kept beyond the window serve as memory?
 
-**Answer from this experiment: no.** Starting from r9 trained to near convergence, letting the register-only (R) layers see the registers of the last 16 frames instead of 8 brings no gain on revisits beyond the 8-frame window's reach. After 25k steps of fine-tuning the 16-frame arm matches the 8-frame control everywhere, to within about 1% v-MSE, and is no better on far revisits than on first visits (difference-in-differences +0.1 ± 0.3 points at noise 0.2). The arm does read the older registers: cutting them at inference costs 1–4%. But that cost is no larger on far revisits than on first visits, so they serve as general recent context rather than as memory of earlier views. The preliminary run (below) gave the same answer with a larger window and a less converged base.
+**Answer from this experiment: no.** Starting from r9 trained to near convergence, letting the register-only (R) layers see the registers of the last 16 frames instead of 8 brings no gain on revisits beyond the 8-frame window's reach. After 25k steps of fine-tuning the 16-frame arm matches the 8-frame control everywhere, to within about 1% v-MSE, and is no better on far revisits than on first visits (difference-in-differences +0.1 ± 0.3 points at noise 0.2). The arm does read the older registers: cutting them at inference costs 1–4%, and its last R layer sends half its attention 8–15 frames back. But neither the cost of the cut nor that attention is any larger on far revisits than on first visits, its registers hold nothing extra about frames 32+ back, and swapping all history 64+ frames back for another clip's history changes its error by under 0.05%. The older registers serve as general recent context, not as memory of earlier views. The preliminary run (below) gave the same answer with a larger window and a less converged base.
 
 ## Setup (main run)
 
@@ -15,7 +15,8 @@
   - Only t ≥ 65 is evaluated: fine-tuning keeps a clean prefix of 65–127 frames (see the preliminary section), so shorter clean histories are off-distribution.
   - Buckets at t ≥ 65: first visit 13,797 frames; gap 1–8: 170; 9–32: 90; 33–63: 599; **64+: 1,472 frames in 123 clips** (beyond the 8-frame arm's reach, within the 16-frame arm's).
 - **Files:**
-  - `eval_conv/`: memory_eval outputs `stage2_r9_conv_{base,16,window}_raw.{npz,json}`, plus `16cut8_raw`, `16_ema` and `window_ema` (see below).
+  - `eval_conv/`: memory_eval outputs `stage2_r9_conv_{base,16,window}_raw.{npz,json}`, plus `16cut8_raw`, `16_ema`, `window_ema` and `{16,window}_swap64_raw` (see below).
+  - `diag_conv/`: attention-by-lag and probe results for the base and both arms (`scripts/q2_diagnose.py`).
   - `arms_conv/{16,window}/`: fine-tuning logs, configs, consoles, and `q2_extend.sh`; `aborted30k/` holds the logs of the first, aborted launch.
   - `console_conv_tnr1.log`, `console_conv_tnr2.log`: the Q2 driver's consoles.
   - `q2_conv_error_by_gap.png`: `python scripts/plot_q2.py --root results/q2_register_memory/eval_conv --base stage2_r9_conv --arm 16 --out results/q2_register_memory/q2_conv_error_by_gap`.
@@ -89,9 +90,54 @@ Two extra evaluations, no training (`eval_conv/stage2_r9_conv_16cut8_raw.*`: `me
 - **The control arm gets the same context another way.** Trained with only 8 frames of registers, it ends level with the 16-frame arm. So the extra reach is redundant for this objective, not unusable.
 - **EMA weights give the same result** as raw weights. The window arm's EMA and raw weights differ by at most 0.4%.
 
+## Diagnostics: where the R layers look, what the registers hold, and whether distant history matters
+
+All inference-only, raw weights, on the fine-tuned arms and the 240k base. Outputs: `diag_conv/<model>/{attention,probes}.{json,npz}` (`scripts/q2_diagnose.py`), and `eval_conv/stage2_r9_conv_{16,window}_swap64_raw.*` (`scripts/memory_eval.py --swap-older 64`).
+
+**1. Attention by lag.** Targets t ≥ 65 of 256 held-out clips, frame t at noise 0.5, the rest clean: 438 far revisits (gap ≥ 64) and 1,024 first visits. Share of the attention of frame t's registers going to registers 0, 1–7 and 8–15 frames back, averaged over heads and the 8 query registers (first visits; mean over clips, SEM ≤ 0.002):
+
+| R layer (block) | 1 | 3 | 5 | 7 | 9 | 11 | 13 | 15 | 17 |
+|---|---|---|---|---|---|---|---|---|---|
+| 16-frame arm, lags 8–15 | 0.044 | 0.046 | 0.040 | 0.041 | 0.032 | 0.058 | 0.077 | 0.147 | **0.502** |
+| 16-frame arm, own frame | 0.31 | 0.50 | 0.40 | 0.35 | 0.41 | 0.36 | 0.47 | 0.51 | 0.06 |
+| 8-frame control, own frame | 0.30 | 0.55 | 0.42 | 0.37 | 0.44 | 0.39 | 0.53 | 0.60 | 0.13 |
+
+- **The 16-frame arm looks at the older registers,** most in its last R layer, which sends half its attention 8–15 frames back. The control and the base (identical to the control to within 0.01) put exactly zero there, as their mask requires.
+- **That attention does not depend on whether the view is a far revisit.** Far revisit minus first visit, on the lag 8–15 share: between −0.001 and +0.003 in every layer, against SEMs of 0.000–0.001. Memory retrieval would raise attention to the past on revisits.
+
+**2. Linear probes on the registers.** Ridge probes on the 8 registers of frame t (concatenated) after each R layer, best layer; trained on 512 training clips, tested on 256 held-out clips (other mazes); targets for t = 68, 72, …, 124. "Input" is the same probe on frame t's own thumbnail and pose (no history). Test R²:
+
+| Target | input (frame t only) | base | 8-frame control | 16-frame arm |
+|---|---|---|---|---|
+| 8×8 thumbnail of frame t−8 | 0.225 | 0.336 | 0.343 | **0.370** |
+| thumbnail of frame t−16 | 0.190 | 0.202 | 0.203 | **0.222** |
+| thumbnail of frame t−32 | 0.174 | 0.178 | 0.179 | 0.179 |
+| thumbnail of frame t−64 | 0.157 | 0.158 | 0.158 | 0.158 |
+| pose of frame t−8, relative to t | 0.071 | 0.818 | 0.825 | **0.846** |
+| relative pose of frame t−16 | 0.043 | 0.500 | 0.503 | **0.550** |
+| relative pose of frame t−32 | 0.034 | 0.341 | 0.343 | 0.352 |
+| relative pose of frame t−64 | 0.018 | 0.258 | 0.258 | 0.258 |
+
+- **The wider window stores a little more about frames 8–16 back** (thumbnail R² +0.03 at lag 8 and +0.02 at lag 16; relative pose +0.02 and +0.05), matching the attention it pays there.
+- **Nothing extra beyond 32 frames.** At lag 64 all three models are identical; the thumbnail is no better than predicting it from frame t itself (views are similar), and the relative-pose R² of 0.26 is the same for the control, which cannot see 64 frames back, so it comes from correlates of the current pose, not from memory.
+- **"Been here before" probe** (far revisit vs first visit at t ≥ 65; 6,833 training samples, 2,745 positive; 3,312 test, 1,264 positive): test AUC 0.60 for the registers of all three models (base 0.612, control 0.603, 16-frame arm 0.601), below the 0.710 of a probe on frame t's thumbnail, pose and time alone. Revisits are predictable from where the agent is and how late in the clip it is; the registers add no history-based signal, and the 16-frame arm none over the control.
+
+**3. Distant-history swap.** For every target t ≥ 65, frames 0..t−64 (lag ≥ 64) and their poses are replaced by another clip's, with the same noise draws; v-MSE compared with the unswapped run on the same frames (mean ± SEM over clips, noise 0.2 / 0.5 / 0.8):
+
+| | first visit | far revisit (64+) | 64+ − first (points) |
+|---|---|---|---|
+| 8-frame control | 0 exactly | 0 exactly | 0 |
+| 16-frame arm | +0.01 ± 0.01 / +0.00 ± 0.01 / −0.01 ± 0.01% | +0.00 ± 0.03 / −0.01 ± 0.04 / +0.03 ± 0.04% | +0.00 ± 0.03 / −0.02 ± 0.05 / +0.05 ± 0.04 |
+
+- **Masking check:** the control's outputs are bit-identical on every frame, as its 63-frame chained reach requires.
+- **The 16-frame arm can be reached by distant history** (single frames change by up to 9%), **but does not depend on it:** replacing everything 64+ frames back with a different clip's history changes its error by under 0.05% on average, on far revisits as on first visits. So whatever flows in from that far back carries no information the model relies on.
+
+**Together:** the 16-frame arm attends to registers 8–15 frames back and stores slightly more about that range, but its attention does not change on revisits, its registers hold nothing extra about frames 32+ back, and its predictions are indifferent to history 64+ frames back. Within this objective, the wider register window is used as a bit more recent context, never as memory.
+
 ## What this does and does not show
 
 - **Shows:** for r9 on Memory Maze, with targets that have a clean history of 65+ frames, widening the register window from 8 to 16 frames (chained reach 63 → 135 frames) and fine-tuning 25k steps until the validation loss has adapted gives no measurable improvement on revisits beyond 63 frames, with a resolution of about 0.5% v-MSE at noise 0.2.
+- **Mechanism (diagnostics above):** the extra reach is used as recent context (frames 8–15 back), not retrieved on revisits, not stored beyond about 32 frames, and not relied on beyond 64.
 - **Does not show** that registers cannot carry long-range memory:
   - Revisit frames are 4% of targets, and the one-step denoising objective with 64+ clean frames rewards local prediction; neither the training loss nor this evaluation rewards memory specifically. A task where memory is necessary (e.g. predicting a view after a long excursion with no recent overlap, or generating many frames before the revisit) would be a stronger test.
   - One seed per arm; one base model (r9); 8 registers per frame.

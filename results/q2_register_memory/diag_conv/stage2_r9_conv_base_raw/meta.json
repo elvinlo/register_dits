@@ -1,0 +1,7 @@
+{
+ "ckpt": "/home/ubuntu/runs/stage2_r9_conv/lr_0.0003/ckpts/step0240000.pt",
+ "step": 240000,
+ "weights": "raw",
+ "register_memory": "window",
+ "pattern": "FRFRFRFRFRFRFRFRFR"
+}

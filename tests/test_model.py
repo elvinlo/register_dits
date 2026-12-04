@@ -67,6 +67,24 @@ def test_register_memory_reaches_beyond_window():
     assert not torch.allclose(run(allm, x2, t, c)[:, 6], run(allm, x, t, c)[:, 6])
 
 
+def test_register_memory_numeric_window():
+    """F R F with register_memory=5 (window 3): frame 6 depends on frames 2..6 through registers, not on frame 1."""
+    x, t, c = inputs()
+    for mem in (5, "5"):
+        m = small("FRF", register_memory=mem)
+        y0 = run(m, x, t, c)
+        x2 = x.clone()
+        x2[:, 1] += 1.0
+        assert torch.allclose(run(m, x2, t, c)[:, 6], y0[:, 6], atol=1e-5), mem
+        x2 = x.clone()
+        x2[:, 2] += 1.0
+        assert not torch.allclose(run(m, x2, t, c)[:, 6], y0[:, 6]), mem
+    from regdit.flops import flops_per_frame
+    cfg = lambda mem: DiTConfig(pattern="FRFR", register_memory=mem)
+    assert flops_per_frame(cfg("window"), 30) < flops_per_frame(cfg(16), 30) < flops_per_frame(cfg("all"), 30)
+    assert flops_per_frame(cfg(16), 5) == flops_per_frame(cfg("all"), 5)
+
+
 def test_patches_skip_register_layers():
     """With only R layers between input and output, patch outputs are unaffected by other frames."""
     m = small("R")

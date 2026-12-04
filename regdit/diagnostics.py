@@ -12,7 +12,7 @@ import torch
 import torch.nn.functional as F
 
 from .diffusion import alpha_sigma
-from .model import VideoDiT, apply_rope, modulate, rope_tables, timestep_embedding
+from .model import VideoDiT, apply_rope, modulate, register_window, rope_tables, timestep_embedding
 
 CUTS = ("r_past", "x_past_reg", "x_past_patch", "r_skip", "r_swap", "x_swap")
 # r_past / x_past_*: remove those keys (attention renormalises over the rest). r_skip: R blocks are identity.
@@ -71,8 +71,9 @@ def layer_masks(cfg, T: int, device, cuts: Iterable[str] = ()) -> Dict[str, torc
         x &= ~(past & ~reg[None, :])
     fr = torch.arange(T, device=device).repeat_interleave(R)
     r = fr[None, :] <= fr[:, None]
-    if cfg.register_memory != "all":
-        r &= (fr[:, None] - fr[None, :]) < cfg.window
+    rw = register_window(cfg)
+    if rw is not None:
+        r &= (fr[:, None] - fr[None, :]) < rw
     if "r_past" in cuts:
         r &= fr[None, :] == fr[:, None]
     out = dict(F=fq == fk, X=x, R=r)

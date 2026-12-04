@@ -2,7 +2,7 @@
 was last seen.
 
   python scripts/memory_eval.py CKPT --data ~/memory_maze/prepared/eval --out ~/q2/<name> [--raw-weights]
-      [--register-memory all|window] [--clips 256 --clip-len 128 --levels 0.2 0.5 0.8]
+      [--register-memory all|window|N] [--clips 256 --clip-len 128 --levels 0.2 0.5 0.8]
   python scripts/memory_eval.py --compare A.npz B.npz [--labels a b]     # paired differences per bucket
 
 For every clip and target frame t >= --t-min, frames 0..t-1 are clean, frame t gets noise level u, and the model
@@ -151,7 +151,7 @@ def main():
     ap.add_argument("--data")
     ap.add_argument("--out")
     ap.add_argument("--raw-weights", action="store_true")
-    ap.add_argument("--register-memory", choices=["all", "window"], default=None)
+    ap.add_argument("--register-memory", default=None, help="all | window | N (frames of registers the R layers see)")
     ap.add_argument("--clips", type=int, default=256)
     ap.add_argument("--clip-len", type=int, default=128)
     ap.add_argument("--levels", type=float, nargs="+", default=[0.2, 0.5, 0.8])

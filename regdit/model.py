@@ -6,7 +6,7 @@ Layer types (one letter per block in `pattern`):
   X  causal cross-frame attention over all tokens of the last `window` frames (frame i sees frames i-W+1..i).
   R  register-only cross-frame attention (VGGT-Ω style): only register tokens enter; patch tokens skip the
      whole block (attention and MLP). Registers of frame i see registers of the last `window` frames, or of all
-     earlier frames when `register_memory="all"` (stage 3a).
+     earlier frames when `register_memory="all"` (stage 3a), or of the last N frames when it is a number N.
 Positions: axial rotary embeddings over (time, row, col); registers get time only (no spatial rotation).
 Conditioning: per frame, embedding of the noise level plus an MLP of the pose (x, y, cos, sin heading), applied by
 adaLN-Zero to every token of that frame. Output: v-prediction for patch tokens.
@@ -33,7 +33,7 @@ class DiTConfig:
     pattern: str = "FXFXFXFXFXFXFXFXFX"   # stage 1 (18 layers); stage 2: configs/stage2_r2.yaml, stage2_r4.yaml
     registers: int = 8
     window: int = 8
-    register_memory: str = "window"    # "window" | "all"
+    register_memory: str = "window"    # "window" | "all" | an int N: R layers see the registers of the last N frames
     cond_dim: int = 4
     cond_dropout: float = 0.1
     x_attention: str = "window"        # "window" (computed per frame window) | "mask" (reference: full masked)
@@ -77,6 +77,19 @@ def apply_rope(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.T
 
 
 # ----------------------------------------------------------------------------- masks
+def register_window(cfg) -> Optional[int]:
+    """How many frames back (including the current one) R layers see registers: cfg.window for "window", None (all
+    earlier frames) for "all", or an explicit number of frames (e.g. 16, given as int or digit string)."""
+    rm = cfg.register_memory
+    if rm == "all":
+        return None
+    if rm == "window":
+        return cfg.window
+    n = int(rm)
+    assert n >= 1, rm
+    return n
+
+
 def frame_window_mask(frame_idx: torch.Tensor, window: Optional[int]) -> torch.Tensor:
     """Boolean (L, L) mask, True = may attend: key frame <= query frame (and within `window` frames)."""
     q, k = frame_idx[:, None], frame_idx[None, :]
@@ -213,7 +226,7 @@ class VideoDiT(nn.Module):
         fidx = torch.arange(T, device=x_t.device)
         m_x = frame_window_mask(fidx.repeat_interleave(N), cfg.window) if cfg.x_attention == "mask" else None
         fw = (T, N, cfg.window) if cfg.x_attention == "window" else None
-        m_r = frame_window_mask(fidx.repeat_interleave(R), None if cfg.register_memory == "all" else cfg.window)
+        m_r = frame_window_mask(fidx.repeat_interleave(R), register_window(cfg))
         for blk in self.blocks:
             if blk.kind == "F":                       # relative time is 0 within a frame: frame 0's table
                 tok = blk(tok, c, cos[0], sin[0], per_frame=True)

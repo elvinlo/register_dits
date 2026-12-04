@@ -1,7 +1,7 @@
 """Analytic forward FLOPs (multiply-add = 2 FLOPs) to denoise one new frame for one sampling step, given a context
 of `context_frames` earlier frames. Counts linear layers and attention scores/values; ignores norms, RoPE and the
 per-frame conditioning MLPs (negligible). With register_memory="all", R layers attend to all earlier registers."""
-from .model import DiTConfig
+from .model import DiTConfig, register_window
 
 
 def flops_per_frame(cfg: DiTConfig, context_frames: int) -> float:
@@ -16,6 +16,7 @@ def flops_per_frame(cfg: DiTConfig, context_frames: int) -> float:
         elif k == "X":
             total += N * (lin + 4 * w * N * d)
         elif k == "R":
-            ctx = (context_frames + 1) if cfg.register_memory == "all" else w
+            rw = register_window(cfg)
+            ctx = (context_frames + 1) if rw is None else min(rw, context_frames + 1)
             total += R * (lin + 4 * ctx * R * d)
     return float(total)

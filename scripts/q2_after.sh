@@ -11,11 +11,12 @@
 # T_MIN (default 8): first target frame evaluated. Use 65: fine-tuning keeps a clean prefix of more than half the
 # 128-frame clip (p_prefix), so a model that sees all earlier registers never trains on a clean history shorter than
 # 65 frames, and earlier targets are off-distribution for the "all" arm only. WEIGHTS (default "raw ema"): which
-# weights of the two arms to evaluate.
+# weights of the arms to evaluate. ARMS (default "all window"): the model.register_memory value of each arm ("all",
+# "window" or a number of frames N, e.g. "16 window"); every arm is compared with the "window" arm.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 BASE=$1; PATTERN=$2
-STEPS=${STEPS:-10000}; LR=${LR:-1.0e-4}; T_MIN=${T_MIN:-8}; WEIGHTS=${WEIGHTS:-raw ema}
+STEPS=${STEPS:-10000}; LR=${LR:-1.0e-4}; T_MIN=${T_MIN:-8}; WEIGHTS=${WEIGHTS:-raw ema}; ARMS=${ARMS:-all window}
 WAIT=${WAIT:-$HOME/runs/${BASE}_rewarm.console}
 until grep -aq RUN_FINISHED "$WAIT" 2>/dev/null; do sleep 60; done
 source .venv/bin/activate
@@ -25,8 +26,8 @@ cp "$HOME/runs/$BASE/lr_0.0003/last.pt" "$CK"
 CON="$HOME/runs/q2_${BASE}.console"
 EV="--data $HOME/memory_maze/prepared/eval --t-min $T_MIN"
 {
-  echo "$(date) q2: base $CK (copied from ~/runs/$BASE/lr_0.0003/last.pt, step $(python -c "import torch; print(torch.load('$CK', map_location='cpu')['step'])")), $STEPS steps at lr $LR, eval targets t >= $T_MIN, weights $WEIGHTS"
-  for MEM in all window; do
+  echo "$(date) q2: base $CK (copied from ~/runs/$BASE/lr_0.0003/last.pt, step $(python -c "import torch; print(torch.load('$CK', map_location='cpu')['step'])")), $STEPS steps at lr $LR, eval targets t >= $T_MIN, weights $WEIGHTS, arms $ARMS"
+  for MEM in $ARMS; do
     python -m regdit.train configs/stage3a.yaml name="q2_${BASE}_${MEM}" run_dir="$HOME/runs/q2" init_from="$CK" \
       model.pattern="$PATTERN" model.register_memory="$MEM" data.train="$HOME/memory_maze/prepared/train" \
       data.val="$HOME/memory_maze/prepared/eval" train.steps="$STEPS" train.lr="$LR" train.decay_start=$((STEPS * 8 / 10)) \
@@ -35,14 +36,18 @@ EV="--data $HOME/memory_maze/prepared/eval --t-min $T_MIN"
   wait
   echo "$(date) q2: fine-tunes done; evaluating"
   python scripts/memory_eval.py "$CK" $EV --raw-weights --out "$HOME/q2/${BASE}_base_raw"
-  for MEM in all window; do
-    for W in $WEIGHTS; do
+  for W in $WEIGHTS; do
+    for MEM in $ARMS; do      # the arms' evaluations share the GPU
       python scripts/memory_eval.py "$HOME/runs/q2/q2_${BASE}_${MEM}/last.pt" $EV $([ $W = raw ] && echo --raw-weights) \
-        --out "$HOME/q2/${BASE}_${MEM}_${W}"
+        --out "$HOME/q2/${BASE}_${MEM}_${W}" &
     done
+    wait
   done
   for W in $WEIGHTS; do
-    python scripts/memory_eval.py --compare "$HOME/q2/${BASE}_all_${W}.npz" "$HOME/q2/${BASE}_window_${W}.npz" --labels all window
+    for MEM in $ARMS; do
+      [ "$MEM" = window ] && continue
+      python scripts/memory_eval.py --compare "$HOME/q2/${BASE}_${MEM}_${W}.npz" "$HOME/q2/${BASE}_window_${W}.npz" --labels "$MEM" window
+    done
   done
   python scripts/memory_eval.py --compare "$HOME/q2/${BASE}_window_raw.npz" "$HOME/q2/${BASE}_base_raw.npz" --labels window base
 } >> "$CON" 2>&1

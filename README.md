@@ -5,8 +5,21 @@ first-person 64×64 views of 3D mazes, with the agent's position and heading rec
 - **Q1:** can some cross-frame layers be register-only, as in VGGT-Ω, without losing quality?
 - **Q2:** do per-frame registers kept beyond the recent window work as memory?
 
-Design and stages: [PLAN.md](PLAN.md). Rationale for each choice: [notes/design_decisions.md](notes/design_decisions.md).
-Finished experiments: [results/README.md](results/README.md).
+CS 2883r course project. All experiments are finished (2026-12-04).
+
+| Where | What |
+|---|---|
+| [paper/](paper/) | the paper (`main.tex`, `main.pdf`) |
+| [results/README.md](results/README.md) | index of every experiment, one folder each with a README (what, command, results, reading) and every log, config, metric and sample |
+| [results/CHECKPOINTS.md](results/CHECKPOINTS.md) | where the trained weights are |
+| [PLAN.md](PLAN.md), [notes/design_decisions.md](notes/design_decisions.md) | the design as agreed before training, and the rationale for each choice |
+
+## Results in brief
+
+- **Q1: yes, at this scale.** Seven patterns were each trained from scratch with the same budget: stage 1 (no register-only layers), r2, r4, r6, r8, r9, and stage 1 without registers. All were trained for 50k steps and decayed to 70k. Every variant lands within, or near, the spread of two stage 1 seeds. That includes r9, whose patches see the past only through 8 registers per frame, at half of stage 1's FLOPs. Stage 1, r4, r6 and r9 were continued to 140k and stay level, with r4 the weakest throughout. Swapping in another clip's history shows the models switch from bypassing the registers (r2, r4) to relying on them (r6 and up).
+- **Q2: no sign of register memory.** r9 was trained toward convergence (240k), then fine-tuned on 128-frame clips in two arms: the register-only layers see the registers of the last 16 frames vs the last 8. Over 25k steps each, the two arms are within about 1% v-MSE everywhere, including revisits of views last seen 64+ frames earlier. The 16-frame arm reads the older registers, but equally on revisits and first visits. Attention-by-lag, linear probes and a history swap agree: older registers act as general context, not view memory.
+
+Details and numbers: [results/README.md](results/README.md).
 
 ## Configurations
 
@@ -20,10 +33,17 @@ Finished experiments: [results/README.md](results/README.md).
 | `configs/stage2_r9.yaml` | `FRFRFRFRFRFRFRFRFR` | all cross-frame layers register-only: patches see the past only through registers |
 | `configs/stage1_noreg.yaml` | `FXFXFXFXFXFXFXFXFX` | standard model without registers (do registers alone change anything?) |
 | `configs/stage2_r4_control.yaml`, `stage2_r6_control.yaml` | R layers → F | depth controls (not scheduled) |
-| `configs/stage3a.yaml`, `stage3b.yaml` | chosen stage-2 variant | register memory beyond the window vs window-only control (later) |
+| `configs/stage3a.yaml` | Q2 fine-tune | 128-frame clips; `model.register_memory` set per arm (`window`, `all`, or a number of frames), run by `scripts/q2_after.sh` |
+| `configs/stage3b.yaml` | Q2 control | the same fine-tune with `register_memory: window` |
 
 - **F** is within-frame attention. **X** is causal attention over all tokens of the last 8 frames. **R** is register-only cross-frame attention, which patch tokens skip.
-- Every config shares the same settings: learning rate 3e-4 constant after warmup, AdamW, batch 64, 32-frame clips, EMA, `torch.compile`.
+- `model.register_memory` sets how far back the R layers see registers: `window` (the last 8 frames, as X), `all` (every earlier frame in the clip) or N frames.
+- Every config shares the same training settings: AdamW, batch 64, 32-frame clips, EMA, `torch.compile`. The learning rate warms up to 3e-4 and stays constant.
+- Schedules used for the reported runs (`--set train.lr_points=...`; exact commands in each experiment's README):
+  - 50k steps constant, then a linear decay to 0 at 70k (`scripts/extend_after.sh`);
+  - continued to 140k: re-warm to 3e-4, hold to 120k, decay to 0 (`scripts/rewarm_after.sh`);
+  - r9 continued to 240k at 1e-4 (the Q2 base).
+- Any config value can be overridden with `--set key=value`.
 
 ## Running on a GPU machine
 
@@ -76,11 +96,17 @@ It prints progress and ETA, the loss trend over the last 5k steps, loss spikes, 
 | `../console_*.log`, `../summary/` | console output; tables and plots across runs |
 
 ## Code
-- `regdit/model.py`: the DiT, with layer types picked by a pattern string.
+- `regdit/model.py`: the DiT, with layer types picked by a pattern string and the register window set by `register_memory`.
 - `regdit/diffusion.py`: diffusion-forcing loss with a clean prefix, and the sampler.
 - `regdit/data.py`: data conversion and clip sampling.
 - `regdit/train.py`: training.
 - `regdit/evaluate.py`: generation metrics.
+- `regdit/diagnostics.py`: attention hooks, probes and path interventions shared by the diagnostic scripts.
 - `regdit/metrics.py`, `regdit/flops.py`: metric and FLOPs helpers.
-- `scripts/`: runner (`baseline.py`), `monitor.py`, `summarize.py`, `plot_curves.py`, `pack_results.sh`, `setup.sh`, data download and inspection.
-- Tests: `python -m pytest -q tests`. These cover masks and causality, register routing, windowed attention, data, and a CPU dry run of the whole pipeline (about 45 s).
+- `scripts/`, by purpose:
+  - **training and evaluation:** `baseline.py` (train, then evaluate), `setup.sh`, `download_memory_maze.py`, `inspect_data.py`;
+  - **Q1 analysis:** `diagnose.py` (attention statistics, probes, path swaps), `compare_samples.py`, `plot_runs.py`, `plot_curves.py`, `plot_continuations.py`, `summarize.py`;
+  - **Q2:** `memory_eval.py` (error by revisit gap; `--swap-older`, `--register-memory`), `q2_diagnose.py` (attention by lag, register probes), `plot_q2.py`;
+  - **paper:** `paper_numbers.py` (Table 1's paired differences, Figure 2), `paper_samples.py` (appendix samples);
+  - **running on rented GPUs:** `monitor.py`, `check_all.sh`, `watch_runs.sh` and `runs.txt` (which run was on which host), `queue_after.sh`, `extend_after.sh`, `rewarm_after.sh`, `restart_rewarm.sh`, `cooldown_after_stop.sh`, `q2_after.sh`, `pack_results.sh`.
+- Tests: `python -m pytest -q tests` (21 tests, about 40 s). They cover masks and causality, register routing and the register window, windowed attention, data, diagnostics, and a dry run of the whole pipeline. All pass on the submitted code (2026-12-04; Python 3.12, torch 2.12).

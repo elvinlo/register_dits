@@ -1,7 +1,7 @@
 # Experiment index
 
 One folder per experiment. Each folder has a README (what, where, command, results, reading). It contains every
-log, config, metric and sample except checkpoints, which stay on the GPU instance under `~/runs/<experiment>/`.
+log, config, metric and sample except checkpoints; see [CHECKPOINTS.md](CHECKPOINTS.md) for those.
 
 | Experiment | Date | Model | What | Key result | Folder |
 |---|---|---|---|---|---|
@@ -22,7 +22,7 @@ Conventions:
 - Generation uses 8 context frames, then 24 frames.
 - Every generation number is reported next to the copy-frame baselines.
 
-## Q1 so far: register-only cross-frame layers (same 64 eval clips)
+## Q1: register-only cross-frame layers (same 64 eval clips)
 
 50k columns use EMA weights at the end of the constant learning rate. The 70k column is after the linear decay to 0, with raw weights (better than the EMA after a decay; see r9's README), as test loss / rollout PSNR / teacher-forced PSNR.
 

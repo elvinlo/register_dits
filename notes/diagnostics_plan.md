@@ -2,7 +2,7 @@
 
 Inference-only analyses of trained checkpoints. They complement the main comparison (quality vs number of R layers)
 by asking *how* the models use registers. Everything runs from `scripts/diagnose.py <ckpt>`, takes minutes on one
-GPU, and writes to `diag/<run>/step<N>/`. Figures come from `scripts/plot_diagnostics.py`.
+GPU, and writes to `diag/<run>/step<N>/`. Results are tabulated in the experiment READMEs under `results/` (a separate plotting script was planned but not needed).
 
 ## Models
 - Final EMA checkpoints of stage 1 (two seeds), r2, r4 (two seeds), r6, r9, and stage 1 without registers (where applicable).

@@ -1,6 +1,6 @@
 # Register attention in small causal video DiTs: plan
 
-Course project (CS 2883r). Agreed 2026-12-02. Numbers marked *(est.)* are estimates to confirm with the first Stage 1 runs. How to run: README.md.
+Course project (CS 2883r). Agreed 2026-12-02. Numbers marked *(est.)* are estimates to confirm with the first Stage 1 runs. How to run: README.md. This is the plan as agreed before training; what was actually run, with every deviation, is in results/README.md.
 
 ## Questions
 1. **Q1.** Can a causal video DiT keep its prediction quality when some cross-frame layers are register-only, as in VGGT-Ω?

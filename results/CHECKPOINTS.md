@@ -1,5 +1,9 @@
 # Checkpoints (2026-12-04)
 
+Checkpoints are too large for git (about 390 MB each, 41 GB in all). There are two copies: the full set on the GPU instance, and the key weights on the project laptop.
+
+## Full set: GPU instance tnr-1
+
 All checkpoints are on the one remaining instance, **tnr-1** (Thunder Compute, 1× A100 80 GB, `ssh tnr-1`). tnr-0, tnr-2 and tnr-3 were deleted on 2026-12-04 after every file was copied to tnr-1 and checked by path and size (plus checksums of the final checkpoints). The environment snapshot `regdit-ready-1203` still exists.
 
 `~/runs/<run>/lr_0.0003/ckpts/step<N>.pt` hold model and EMA weights; `last.pt` also holds the optimizer (for resuming).
@@ -29,3 +33,20 @@ Q2 (`~/runs/q2/`; each `last.pt` is the final fine-tuned model with optimizer):
 | `q2_stage2_r9_long_window/last.pt` | preliminary, 8-frame control, 10k steps |
 
 Also on tnr-1: `~/q2/` (memory-evaluation outputs, mirrored in `results/q2_register_memory/eval*/`), `~/q2diag/` (Q2 diagnostics), and `~/archive_tnr{0,2,3}/` (the deleted hosts' consoles, logs and diagnostics, without checkpoints).
+
+## Key weights: local copy
+
+`~/Downloads/register_dits_ckpts/` on the project laptop (7.6 GB, outside the repo) holds 17 checkpoints with model and EMA weights (no optimizer state), plus `step` and `config`. Each was verified by checksum against the instance. They load directly with `python -m regdit.evaluate <file> ... [--raw-weights]`; this was checked on r9 at 240k (identical metrics to the original).
+
+| Run | Files |
+|---|---|
+| stage1_long | `step0070000.pt` (decayed), `step0140000.pt` |
+| stage1_long_seed1, stage1_noreg_long, stage2_r2_long, stage2_r8_long | `step0070000.pt` (decayed) |
+| stage2_r4_long, stage2_r6_long, stage2_r9_long | `step0070000.pt` (decayed), `step0140000.pt` |
+| stage2_r9_conv | `step0240000.pt` (the Q2 base) |
+| q2_stage2_r9_conv_16, q2_stage2_r9_conv_window | `final25k.pt` (main Q2 arms) |
+| q2_stage2_r9_long_all, q2_stage2_r9_long_window | `final10k.pt` (preliminary Q2 arms; their base is stage2_r9_long 140k) |
+
+Also there: `tnr1_logs_evals_samples.tar.gz` (1.2 GB) holds everything on tnr-1 except checkpoints: run logs, evaluations, samples, `~/q2`, `~/q2diag`, `~/diag` and the deleted hosts' archives. `strip.py` is the script that made the weight-only files, and `remote_md5.txt` holds the checksums.
+
+The intermediate checkpoints (every 10k) and the optimizer states needed to resume training exist only on tnr-1.

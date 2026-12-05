@@ -37,26 +37,37 @@ results do and do not support.
 
 % =====================================================================================================================
 \section{Introduction}
-A causal video transformer predicts each frame from a window of earlier frames. If every token of the new frame
-attends to every token of the last $W$ frames, the cost of cross-frame attention grows with $W$ times the number of
-tokens per frame, and the cache of past keys and values grows at the same rate. Registers suggest a cheaper channel.
-Registers are learned tokens appended to each frame. In vision transformers they absorb the global computation that
-would otherwise produce high-norm artifact patches~\cite{darcet2024registers}, and in pixel-space diffusion
-transformers some registers carry linearly decodable semantics~\cite{starodubcev2026registers}. VGGT-$\Omega$
-\cite{wang2026vggtomega} turns a quarter of its cross-frame layers into \emph{register attention}, where only
-registers attend across frames, and keeps reconstruction accuracy.
+Registers are a few learned tokens appended to a transformer's input that take part in attention but correspond to
+no part of the image. Darcet et al.~\cite{darcet2024registers} introduced them after finding that vision transformers
+repurpose low-information background patches to hold global information, which shows up as high-norm artifacts;
+registers give that computation its own place. Since then registers have been seen to play two roles, sometimes in
+the same model: \emph{attention sinks} that absorb attention mass while carrying little content, and \emph{carriers of
+global information}, such as linearly decodable semantics~\cite{starodubcev2026registers}. VGGT-$\Omega$
+\cite{wang2026vggtomega} builds on the second role. In a quarter of the cross-frame layers of its 3D reconstruction
+model, only registers attend across frames (\emph{register attention}), so the registers become a bottleneck that
+gathers information from all frames and hands it back to each frame's patches; this saves about 23\% of the
+backbone's FLOPs with no measurable loss in accuracy.
 
-We ask whether the same holds for a video \emph{generator}, which must transfer fine appearance from frame to frame,
-not just a global summary, and whether the registers of frames outside the window can serve as a cheap long-range
-memory:
+Registers have since entered diffusion transformers for images~\cite{starodubcev2026registers,wu2026outliers} and
+video~\cite{zhou2026jvt}, but there mostly as extra slots, sinks or conditioning paths within a single sample.
+Causal video DiTs, which generate a video frame by frame from a window of earlier frames, raise two further questions.
+The first is cost. In such a model every token of a new frame attends to every token of the last $W$ frames, so
+cross-frame attention and its cache of keys and values grow with $W$ times the number of tokens per frame. If
+registers can carry what the next frame needs from the past, cross-frame layers could be replaced by register
+attention at a fraction of the cost. It is not obvious that this transfers from reconstruction to generation: a
+generator has to carry fine appearance from frame to frame, not only a global summary of the scene. The second is
+context. A windowed model forgets everything older than its window. Registers are a small share of each frame's tokens
+(8 against 64 patches in our model), so keeping the registers of older frames would be a cheap way to extend the
+context, provided they hold something useful and the model learns to read them.
+% NEXT STEP: weave the two questions and the findings into prose instead of the Q1/Q2 bullet lists below.
 \begin{itemize}
 \item \textbf{Q1.} In a causal video DiT, how many cross-frame layers can be register-only before prediction quality
 drops?
 \item \textbf{Q2.} If the register-only layers also read the registers of frames older than the attention window,
 does the model predict a revisited view better?
 \end{itemize}
-We study both in a 48.7M-parameter model on Memory Maze~\cite{pasukonis2023memorymaze}, a first-person 3D maze in
-which an agent often returns to places it has seen before. Our findings:
+We study both in a 48.7M-parameter pixel-space model on Memory Maze~\cite{pasukonis2023memorymaze}, a first-person 3D
+maze in which an agent often returns to places it has seen before. Our findings:
 \begin{itemize}
 \item \textbf{Q1:} we detect no quality cost from register-only cross-frame layers up to the extreme in which
 \emph{all} nine are register-only and patches never attend across frames, at half the FLOPs and 2.6$\times$ the
@@ -73,17 +84,41 @@ model finds revisits no easier than new views.
 
 % =====================================================================================================================
 \section{Related Work}
-\textbf{Registers.} Darcet et al.~\cite{darcet2024registers} add registers to ViTs to remove high-norm artifact
-tokens; attention sinks in language models play a similar role~\cite{xiao2024sinks}. Starodubcev et
-al.~\cite{starodubcev2026registers} find that registers help pixel-space DiTs, with some registers becoming sinks and
-others carrying semantics. \textbf{Registers as a channel.} VGGT-$\Omega$~\cite{wang2026vggtomega} restricts some
-cross-frame layers to registers. WorldWeaver~\cite{mo2026worldweaver} carries per-step world-state registers forward
-as a recurrent state for multi-agent Minecraft video and supervises them directly. Memory tokens in language
-models~\cite{bulatov2022rmt,rae2020compressive} likewise compress the past into a few slots. \textbf{Video world
-models with memory.} We follow Po et al.~\cite{po2025longcontext} in using Memory Maze with pose conditioning and a
-clean-prefix variant of diffusion forcing~\cite{chen2024diffusionforcing}; our recipe follows
-DFoT~\cite{song2025dfot}. Po et al.\ add a state-space memory to a windowed attention model; we instead ask whether
-registers can play that role at almost no cost.
+\textbf{Registers and attention sinks.} In supervised and self-supervised ViTs such as DINOv2 and CLIP, a few
+background patches develop very high norms, absorb much of the attention and lose their local content; adding a
+handful of registers removes these artifacts and improves dense features~\cite{darcet2024registers}. Language models
+show the analogous \emph{attention sink}: the first tokens receive a large share of attention regardless of content,
+and keeping them in the cache is what lets windowed attention run on long streams~\cite{xiao2024sinks}.
+
+\textbf{Registers in diffusion transformers.} Starodubcev et al.~\cite{starodubcev2026registers} find that DiTs,
+unlike ViTs, show no high-norm patch outliers, yet still benefit from registers, much more in pixel space than in
+latent space, where gains are moderate or even negative. Some of their registers become norm sinks and others carry
+global semantics, and the in-context class tokens that JiT~\cite{li2025jit} prepends to a pixel-space DiT behave the
+same way. In latent DiTs built on representation autoencoders, Wu et al.~\cite{wu2026outliers} do find internal
+outlier tokens and remove them with registers in the denoiser. In large latent text-to-image models the sink role is
+taken by text tokens, including the chat-template tokens of LLM text encoders~\cite{li2026template}, with mixed
+evidence on whether removing these sinks matters~\cite{wu2026sinkcausal,li2026template}. For video,
+JVT~\cite{zhou2026jvt} adds one set of registers to a whole clip in a non-causal, pixel-space video DiT, as extra
+computation slots and a conditioning path. Our model is also pixel-space, where registers have mattered most, but
+gives every frame its own registers in a causal model and uses them to pass information between frames.
+
+\textbf{Registers as a channel between frames, and as state.} VGGT-$\Omega$~\cite{wang2026vggtomega} restricts a
+quarter of its cross-frame layers to registers, which it calls scene tokens; without supervision they become useful
+global features, and the restriction costs no accuracy at 23\% fewer FLOPs. WorldWeaver~\cite{mo2026worldweaver}
+carries world-state registers from step to step as a fixed-size recurrent state for multi-agent Minecraft video and
+supervises them with agent status, bird's-eye views and scene text; the supervision improves overall quality but, in
+their evaluation, lowers memory accuracy. In language models, memory tokens passed between segments~\cite{bulatov2022rmt}
+and compressed memories of old activations~\cite{rae2020compressive} likewise summarize the past in a few slots.
+
+\textbf{Memory in autoregressive video diffusion.} Diffusion forcing~\cite{chen2024diffusionforcing} gives every frame
+its own noise level, so one model can denoise the next frame given a clean past; Self Forcing~\cite{huang2025selfforcing}
+trains causal models on their own rollouts to close the gap between training and generation. To generate beyond the training length, several
+systems keep the tokens of the first frames in the cache as attention sinks next to a sliding
+window~\cite{yang2025longlive,liu2025rollingforcing,yi2025deepforcing}. These retain the tokens of real frames rather
+than learned summaries. Po et al.~\cite{po2025longcontext} add a block-wise
+state-space memory to a model with local attention and evaluate memory on Memory Maze with pose conditioning. We
+follow their setup (data, pose conditioning, clean prefix) and the DFoT training recipe~\cite{song2025dfot}, and ask
+whether registers can provide such memory at almost no cost.
 
 % =====================================================================================================================
 \section{Model and Attention Patterns}\label{sec:model}
@@ -139,28 +174,54 @@ window of every R layer from $K=W=8$ to $K=16$, as in (c).}
 \label{fig:patterns}
 \end{figure*}
 
-\textbf{Backbone.} A pixel-space DiT~\cite{peebles2023dit} with 18 layers, width 384 and 6 heads (48.7M parameters).
-Each $64\times64$ frame is cut into $8\times8$ patches (64 tokens) and gets 8 learned registers. Patches use 2D RoPE
-within the frame and temporal RoPE across frames; registers use the temporal one only. The noise level and the
-agent's position and heading enter through adaLN, as in Po et al.~\cite{po2025longcontext}, so the model knows where
-the agent is and has to recall what it looks like.
+\textbf{Backbone.} A pixel-space DiT~\cite{peebles2023dit} with 18 layers, width 384, 6 heads and MLP ratio 4
+(48.7M parameters). Each $64\times64$ frame is cut into $8\times8$ patches, giving 64 patch tokens, and receives the
+same 8 learned register tokens; registers of different frames start identical and are told apart only by their
+temporal position. Patches use 2D rotary position embeddings within the frame and a temporal one across frames;
+registers use the temporal one only. Each frame has its own noise level and is conditioned on the agent's position
+and heading at that frame, both entering through adaLN, as in Po et al.~\cite{po2025longcontext}: the model knows
+where the agent is and has to work out what it sees. The network predicts $v$~\cite{salimans2022progressive} for every
+patch; registers are dropped at the output.
 
-\textbf{Layer types (Fig.~\ref{fig:patterns}).} \Lay{F}: attention among the tokens of one frame (patches and
-registers). \Lay{X}: causal attention from every token of frame $t$ to every token of frames $t{-}W{+}1..t$, with
-$W=8$. \Lay{R}: only registers enter the layer (attention and MLP), and they attend to the registers of the last $K$
-frames ($K=W=8$ unless stated). Patches skip R layers, so information crosses frames in an R layer only through
-registers, which gather it from and return it to the patches in the surrounding F layers.
+\textbf{Layer types (Fig.~\ref{fig:patterns}).} Every layer is a standard DiT block (adaLN, attention, MLP) that differs
+only in which tokens take part and which they may attend to.
+\begin{itemize}
+\item \Lay{F} (within-frame): the 72 tokens of each frame (patches and registers) attend to each other.
+\item \Lay{X} (cross-frame): every token of frame $t$ attends to every token of frames $t{-}W{+}1,\dots,t$, with $W=8$.
+\item \Lay{R} (register-only): only the registers enter the block, attention and MLP. The registers of frame $t$ attend
+to the registers of frames $t{-}K{+}1,\dots,t$, with $K=W=8$ unless stated; patches skip the block unchanged.
+\end{itemize}
+In an R layer, information crosses frames only through registers: they gather it from their frame's patches in the
+F layer before and hand it back in the F layer after. All cross-frame attention is causal, so training and generation
+see the same masks.
 
-\textbf{Patterns.} Layers alternate F and a cross-frame layer. The standard model (``stage~1'') has nine X layers;
-variant r$n$ makes $n$ of them register-only (patterns in Table~\ref{tab:q1}). In r9 patches never attend across
-frames, and the cost falls from 5.25 to 2.65 GFLOPs per frame, because patches skip both attention and MLP of the R
-layers.
+\textbf{Patterns.} Layers alternate F with a cross-frame layer, giving nine cross-frame layers. The standard model
+(``stage~1'') has nine X layers. Variant r$n$ makes $n$ of them register-only (all patterns are listed in
+Table~\ref{tab:q1}). Following VGGT-$\Omega$, R layers are spread through depth: r2 and r4 are nested, and r2, r4 and r6
+keep the first and last cross-frame layers full, since precise motion between neighbouring frames seemed to need
+token-level attention; r8 keeps a single X layer in the middle, and r9 has none, so its patches never attend across
+frames.
 
-\textbf{Reach.} Stacked windowed layers chain: information can travel $(W{-}1)$ frames per cross-frame layer, so r9's
-history reaches at most $9\times7=63$ frames back, and $9\times15=135$ frames with a 16-frame register window.
+\textbf{Cost.} For one new frame, an X layer compares 72 queries with $72W=576$ keys; an R layer compares 8 queries
+with $8K=64$ keys, about 80$\times$ fewer, and needs 8 instead of 72 cached tokens per past frame. Because patches
+also skip the MLP of R layers, the whole model's cost falls from 5.25 GFLOPs per frame (stage~1) to 2.65 (r9), and a
+training step from 0.62 to 0.24\,s on one A100. Skipping R blocks also means patches pass through fewer layers (9 of
+18 in r9), a confound we return to in Section~\ref{sec:q1}.
+
+\textbf{Reach.} Stacked windowed layers chain: information can travel $W{-}1$ frames back per cross-frame layer.
+Through nine cross-frame layers the model's history therefore reaches at most $9\times7=63$ frames, and through nine
+R layers with a 16-frame register window (Q2), $9\times15=135$ frames. A revisit counts as beyond memory only if the
+view was last seen further back than this reach, not merely more than $W$ frames ago.
 
 % =====================================================================================================================
 \section{Experiments}\label{sec:exp}
+We first describe the setup that both experiments share (\S\ref{sec:setup}), then the two experiments: how many
+cross-frame layers can be register-only (\S\ref{sec:q1}), and whether registers kept beyond the window act as memory
+(\S\ref{sec:q2}). For each we state the hypothesis, the design, the results, and how far the results can be trusted.
+This project was heavily compute-constrained: every run was paid for out of pocket, and even the experiments reported
+here cost several hundred dollars. The experiments are therefore smaller and less tidy than we would like, with one
+seed per configuration, unconverged models and some design decisions made while runs were in progress; we report
+these choices as they happened (Appendix~\ref{app:deviations}).
 
 \subsection{Shared setup}\label{sec:setup}
 \textbf{Data.} Memory Maze 9$\times$9~\cite{pasukonis2023memorymaze}: 2,900 training trajectories of 1,001 frames
@@ -168,7 +229,7 @@ history reaches at most $9\times7=63$ frames back, and $9\times15=135$ frames wi
 mazes). Training clips are 32 frames for Q1 and 128 for Q2.
 
 \textbf{Training.} One recipe for every model (from DFoT~\cite{song2025dfot}; Appendix~\ref{app:details}):
-v-prediction~\cite{salimans2022progressive} with per-frame noise levels (diffusion
+v-prediction with per-frame noise levels (diffusion
 forcing~\cite{chen2024diffusionforcing}) plus a clean prefix, AdamW at $3\times10^{-4}$, batch 64, a
 warmup--stable--decay schedule~\cite{hagele2024wsd}: 50k constant steps, linear decay to 0 at 70k. Four models were
 then re-warmed and decayed again to 140k. Each run used one A100.

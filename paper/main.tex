@@ -1,12 +1,12 @@
-% Registers paper, draft 1 (2026-12-04). Build: see paper/README.md.
-% Every number comes from results/ (READMEs and per-clip files); scripts/paper_numbers.py recomputes the Q1 deltas.
+% Registers paper, final version (synced 2026-12-18 from the collaboration working copy). Build: see paper/README.md.
+% Every number comes from results/ (READMEs and per-clip files); figures come from scripts/paper_numbers.py, paper_samples.py, plot_runs.py.
 \documentclass[sigconf,nonacm]{acmart}
 \settopmatter{printacmref=false,printfolios=true}
 \usepackage{booktabs}
 \usepackage{placeins}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc}
-\graphicspath{{../results/figures/}{../results/q2_register_memory/}}
+\graphicspath{{../results/figures/}}
 \newcommand{\todo}[1]{\textcolor{red}{[#1]}}
 \newcommand{\pmm}[2]{$#1{\scriptstyle\pm}#2$}
 \newcommand{\Lay}[1]{\texttt{#1}}
@@ -14,117 +14,64 @@
 \definecolor{regc}{RGB}{230,120,30}
 
 \begin{document}
-\title{Registers as the Only Cross-Frame Channel in a Small Causal Video DiT: Cheap Context, Not Memory}
+\title{Experiments with Registers in Causal Video Diffusion Transformers}
 \author{Elvin Lo}
 \affiliation{\institution{CS 2883r final project, Harvard University}\country{}}
 
 \begin{abstract}
-Registers are a few learned tokens appended to each frame of a vision transformer. VGGT-$\Omega$ makes a quarter of
-the cross-frame attention layers of a 3D reconstruction model register-only: only registers attend across frames, and
-patch tokens skip the layer. We test two questions in a 48.7M-parameter causal video diffusion transformer trained on
-Memory Maze. \textbf{Q1:} how many of the nine cross-frame layers can be register-only? \textbf{Q2:} if register-only
-layers also read the registers of frames older than the window, do those registers act as memory when the agent
-returns to a view? For Q1 we train seven attention patterns from scratch with one recipe. No pattern trails the
-standard model by more than the gap between two seeds of the standard model (0.67\,dB teacher-forced PSNR), at 70k
-or 140k steps, including the pattern in which all nine cross-frame layers are register-only, which halves the FLOPs
-per frame. For Q2, widening the register window from 8 to 16 frames (chained reach 63 $\to$ 135 frames) and
-fine-tuning for 25k steps gives no gain on views revisited after 64+ frames; diagnostics show the extra registers are
-read as recent context but not retrieved on revisits. Each configuration has one seed, no model is converged, and
-Memory Maze is the only dataset; the Q2 objective also leaves little room for memory to help. We state what the
-results do and do not support.
+Registers are a few learned tokens appended to the patch tokens of a vision transformer. VGGT-$\Omega$ makes a quarter of the cross-frame attention layers of a 3D reconstruction model register-only, so that only registers attend across frames and patch tokens skip the layer, which makes those layers far cheaper than full cross-frame attention. We run experiments with registers in a 48.7M-parameter causal video diffusion transformer trained on Memory Maze. First, we examine how many cross-frame layers can be made register-only. Preliminary experiments show no large loss in quality at the training lengths we could afford, even when all nine cross-frame layers of our model are register-only, which halves the FLOPs per frame; with one seed per model and no model converged, we do not rank the attention patterns.
+Second, we fine-tune a model so that its register-only layers also read the registers of frames older than the window, in the hope of learning whether registers can cheaply extend the coarse memory (e.g., scene knowledge) of DiTs over longer horizons. The results are inconclusive: the fine-tuned model makes some use of the older registers, but we see no improvement on views the agent revisits after a long gap.
 \end{abstract}
 \maketitle
 
 % =====================================================================================================================
 \section{Introduction}
-Registers are a few learned tokens appended to a transformer's input that take part in attention but correspond to
-no part of the image. Darcet et al.~\cite{darcet2024registers} introduced them after finding that vision transformers
-repurpose low-information background patches to hold global information, which shows up as high-norm artifacts;
-registers give that computation its own place. Since then registers have been seen to play two roles, sometimes in
-the same model: \emph{attention sinks} that absorb attention mass while carrying little content, and \emph{carriers of
-global information}, such as linearly decodable semantics~\cite{starodubcev2026registers}. VGGT-$\Omega$
-\cite{wang2026vggtomega} builds on the second role. In a quarter of the cross-frame layers of its 3D reconstruction
-model, only registers attend across frames (\emph{register attention}), so the registers become a bottleneck that
-gathers information from all frames and hands it back to each frame's patches; this saves about 23\% of the
-backbone's FLOPs with no measurable loss in accuracy.
+Register tokens are learned tokens that are appended to a transformer's input patches, taking part in attention operations without corresponding to any local part of the image. Darcet et al.~\cite{darcet2024registers} found that vision transformers hold global information in low-information background patches, creating high-norm activations, and introduced registers to give a structured path for these computations. Since then registers have been seen to play at least two distinct roles in models (potentially within the same model): \emph{attention sinks} that absorb attention mass while carrying little content, and encodings of \emph{global information}, such as linearly decodable semantics~\cite{starodubcev2026registers}. VGGT-$\Omega$~\cite{wang2026vggtomega}, a ViT-based 3D reconstruction model, builds on the second role by making a quarter of its cross-frame layers \emph{register attention} layers, in which only registers attend across frames. This encourages the registers to become a bottleneck that gathers information from all frames and passes it back to each frame's patches, and it saves about 23\% of the
+backbone's FLOPs without a measurable loss in accuracy.
 
-Registers have since entered diffusion transformers for images~\cite{starodubcev2026registers,wu2026outliers} and
-video~\cite{zhou2026jvt}, but there mostly as extra slots, sinks or conditioning paths within a single sample.
-Causal video DiTs, which generate a video frame by frame from a window of earlier frames, raise two further questions.
-The first is cost. In such a model every token of a new frame attends to every token of the last $W$ frames, so
-cross-frame attention and its cache of keys and values grow with $W$ times the number of tokens per frame. If
-registers can carry what the next frame needs from the past, cross-frame layers could be replaced by register
-attention at a fraction of the cost. It is not obvious that this transfers from reconstruction to generation: a
-generator has to carry fine appearance from frame to frame, not only a global summary of the scene. The second is
-context. A windowed model forgets everything older than its window. Registers are a small share of each frame's tokens
-(8 against 64 patches in our model), so keeping the registers of older frames would be a cheap way to extend the
-context, provided they hold something useful and the model learns to read them.
-% NEXT STEP: weave the two questions and the findings into prose instead of the Q1/Q2 bullet lists below.
-\begin{itemize}
-\item \textbf{Q1.} In a causal video DiT, how many cross-frame layers can be register-only before prediction quality
-drops?
-\item \textbf{Q2.} If the register-only layers also read the registers of frames older than the attention window,
-does the model predict a revisited view better?
-\end{itemize}
-We study both in a 48.7M-parameter pixel-space model on Memory Maze~\cite{pasukonis2023memorymaze}, a first-person 3D
-maze in which an agent often returns to places it has seen before. Our findings:
-\begin{itemize}
-\item \textbf{Q1:} we detect no quality cost from register-only cross-frame layers up to the extreme in which
-\emph{all} nine are register-only and patches never attend across frames, at half the FLOPs and 2.6$\times$ the
-training speed. All differences between patterns are within the spread of two seeds of the standard model. Swapping
-the past seen by the register-only layers shows that, from six such layers on, the model routes its history through
+Registers have since entered diffusion transformers for images~\cite{starodubcev2026registers,wu2026outliers} and video~\cite{zhou2026jvt}, but current work has mostly used them as extra slots, i.e., sinks or conditioning paths within a single sample.
+Here we run experiments on causal video DiTs equipped with registers, which generate a video frame by frame from a window of earlier frames, and we raise two further questions. First, we investigate whether models can be effectively trained with register attention, i.e., whether cross-frame layers can learn to aggregate and compute relevant information in registers, which can significantly reduce inference costs. It is not obvious that this transfers from reconstruction to generation, since a generator may be more dependent on carrying fine local information from frame to frame, rather than just a global summary of the scene. Second, we investigate the ability of registers to extend the model's context---while a few registers cannot be expected to carry much local detail, they may be useful for communicating global (e.g., scene) knowledge across video frames, as they do in VGGT-$\Omega$. In particular, we let the register attention layers attend to registers of older frames, outside the DiT's local context window, which is much cheaper than attending to all patches of those frames.
+
+% NOTE: we shift from the below bullet pointed structure, now commented out, into a paragraph form discussion
+% \begin{itemize}
+% \item \textbf{Q1.} In a causal video DiT, how many cross-frame layers can be register-only before prediction quality
+% drops?
+% \item \textbf{Q2.} If the register-only layers also read the registers of frames older than the attention window,
+% does the model predict a revisited view better?
+% \end{itemize}
+
+Experimentally, we study these questions in a 48.7M-parameter pixel-space model on Memory Maze~\cite{pasukonis2023memorymaze}.
+Our experiments are preliminary due to technical and compute constraints, but initial training runs show minimal quality difference when converting full cross-frame attention layers to register attention, even in the extreme setting where all nine of our model's cross-frame layers are register attention. In that extreme case, patches never attend across frames, and the model runs with half the FLOPs and 2.6$\times$ the training speed. This being said, we strongly stress that results are preliminary, e.g., we could not run many trainings to full convergence, for most models we could not try training from multiple seeds, and as will be discussed in the experiments section our choice of Memory Maze data is very limited (but intentional). Swapping the past context seen by the register attention layers shows that models with at least six of nine such layers do route information about earlier frames through
 the registers.
-\item \textbf{Q2:} a wider register window is read, but only as recent context. It does not help on revisits beyond
-the original reach, attention to old registers does not rise on revisits, and the model is indifferent to history
-more than 64 frames back.
-\end{itemize}
-Section~\ref{sec:trust} lists the limits of these claims: one seed per pattern, unconverged models, step-matched
-rather than compute-matched comparisons, one small dataset, and, for Q2, an objective under which even the control
-model finds revisits no easier than new views.
+
+To try evaluating the use of registers for extending model context beyond recent frame patches,
+% I don't like the claim that: "we use the fact that the agent in Memory Maze often returns to places it saw long before." Really our experiments are not specific and thorough enough to make conclusions based on that
+we fine-tune a model whose cross-frame layers are all register attention with a wider register window, from 8 to 16
+frames' worth of registers. This experiment is preliminary and inconclusive: the model makes some use of the older
+registers, but we see no improvement on frames where the agent returns to a view it saw long before, and our
+evaluation, which predicts one frame at a time from a long clean history, likely leaves memory little to do.
+% NOTE: Something we can mention later, wherever appropriate, probably in the experiments section. 
+% It should also be noted that our model is trained without any full cross-frame attention layers that directly aggregate information between the registers and the patches of previous frames, which in principle seems like it would be quite helpful for learning global structure in the scene.
+
+% The rest of the paper is organized as follows. Section~\ref{sec:related} reviews prior uses of registers and memory in video generation, Section~\ref{sec:model} describes the model and its attention patterns, and Section~\ref{sec:exp} presents the two experiments, each with a discussion of how far its results can be trusted. Section~\ref{sec:trust} collects the limitations that apply to both, and the appendix gives full results, samples, and every deviation from our original plan.
 
 % =====================================================================================================================
-\section{Related Work}
-\textbf{Registers and attention sinks.} In supervised and self-supervised ViTs such as DINOv2 and CLIP, a few
-background patches develop very high norms, absorb much of the attention and lose their local content; adding a
-handful of registers removes these artifacts and improves dense features~\cite{darcet2024registers}. Language models
-show the analogous \emph{attention sink}: the first tokens receive a large share of attention regardless of content,
-and keeping them in the cache is what lets windowed attention run on long streams~\cite{xiao2024sinks}.
+\section{Related Work}\label{sec:related}
 
-\textbf{Registers in diffusion transformers.} Starodubcev et al.~\cite{starodubcev2026registers} find that DiTs,
-unlike ViTs, show no high-norm patch outliers, yet still benefit from registers, much more in pixel space than in
-latent space, where gains are moderate or even negative. Some of their registers become norm sinks and others carry
-global semantics, and the in-context class tokens that JiT~\cite{li2025jit} prepends to a pixel-space DiT behave the
-same way. In latent DiTs built on representation autoencoders, Wu et al.~\cite{wu2026outliers} do find internal
-outlier tokens and remove them with registers in the denoiser. In large latent text-to-image models the sink role is
-taken by text tokens, including the chat-template tokens of LLM text encoders~\cite{li2026template}, with mixed
-evidence on whether removing these sinks matters~\cite{wu2026sinkcausal,li2026template}. For video,
-JVT~\cite{zhou2026jvt} adds one set of registers to a whole clip in a non-causal, pixel-space video DiT, as extra
-computation slots and a conditioning path. Our model is also pixel-space, where registers have mattered most, but
-gives every frame its own registers in a causal model and uses them to pass information between frames.
+% We continue the discussion of previous related work in the introduction.
 
-\textbf{Registers as a channel between frames, and as state.} VGGT-$\Omega$~\cite{wang2026vggtomega} restricts a
-quarter of its cross-frame layers to registers, which it calls scene tokens; without supervision they become useful
-global features, and the restriction costs no accuracy at 23\% fewer FLOPs. WorldWeaver~\cite{mo2026worldweaver}
-carries world-state registers from step to step as a fixed-size recurrent state for multi-agent Minecraft video and
-supervises them with agent status, bird's-eye views and scene text; the supervision improves overall quality but, in
-their evaluation, lowers memory accuracy. In language models, memory tokens passed between segments~\cite{bulatov2022rmt}
-and compressed memories of old activations~\cite{rae2020compressive} likewise summarize the past in a few slots.
+\textbf{Registers and attention sinks.} In supervised and self-supervised ViTs such as DINOv2 and CLIP, a few background patches develop very high norms, absorb much of the attention and lose their local content. Adding a handful of registers removes these artifacts and improves dense features~\cite{darcet2024registers}. Language models analogously show \emph{attention sinks}: the first tokens receive a large share of attention regardless of content, and keeping them in the cache is what lets windowed attention run on long streams~\cite{xiao2024sinks}.
 
-\textbf{Memory in autoregressive video diffusion.} Diffusion forcing~\cite{chen2024diffusionforcing} gives every frame
-its own noise level, so one model can denoise the next frame given a clean past; Self Forcing~\cite{huang2025selfforcing}
-trains causal models on their own rollouts to close the gap between training and generation. To generate beyond the training length, several
-systems keep the tokens of the first frames in the cache as attention sinks next to a sliding
-window~\cite{yang2025longlive,liu2025rollingforcing,yi2025deepforcing}. These retain the tokens of real frames rather
-than learned summaries. Po et al.~\cite{po2025longcontext} add a block-wise
-state-space memory to a model with local attention and evaluate memory on Memory Maze with pose conditioning. We
-follow their setup (data, pose conditioning, clean prefix) and the DFoT training recipe~\cite{song2025dfot}, and ask
-whether registers can provide such memory at almost no cost.
+\textbf{Registers in diffusion transformers.} Starodubcev et al.~\cite{starodubcev2026registers} find that DiTs, unlike ViTs, show no high-norm patch outliers, yet still benefit from registers, much more in pixel space than in latent space, where gains are moderate or even negative. Some of their registers become norm sinks and others carry global semantics, and the in-context class tokens that JiT~\cite{li2025jit} prepends to a pixel-space DiT behave the same way. In latent DiTs built on representation autoencoders, Wu et al.~\cite{wu2026outliers} do find internal outlier tokens and remove them with registers in the denoiser. In large latent text-to-image models the sink role is taken by text tokens, including the chat-template tokens of LLM text encoders~\cite{li2026template}, with mixed evidence on whether removing these sinks matters~\cite{wu2026sinkcausal,li2026template}. For video, JVT~\cite{zhou2026jvt} adds one set of registers to a whole clip in a non-causal, pixel-space video DiT, as extra computation slots and a conditioning path. Our model is also pixel-space, where registers have mattered most, but gives every frame its own registers in a causal model and uses them to pass information between frames.
+
+\textbf{Registers as a channel between frames, and as state.} VGGT-$\Omega$~\cite{wang2026vggtomega} restricts a quarter of its cross-frame layers to registers, which it calls scene tokens; without supervision they become useful global features, and the restriction costs no accuracy at 23\% fewer FLOPs. WorldWeaver~\cite{mo2026worldweaver} carries world-state registers from step to step as a fixed-size recurrent state for multi-agent Minecraft video and supervises them with agent status, bird's-eye views and scene text; the supervision improves overall quality but, in their evaluation, lowers memory accuracy. In language models, memory tokens passed between segments~\cite{bulatov2022rmt} and compressed memories of old activations~\cite{rae2020compressive} likewise summarize the past in a few slots.
+
+\textbf{Memory in autoregressive video diffusion.} Diffusion forcing~\cite{chen2024diffusionforcing} gives every frame its own noise level, so one model can denoise the next frame given a clean past. Self Forcing~\cite{huang2025selfforcing} trains causal models on their own rollouts to close the gap between training and generation. To generate beyond the training length, several systems keep the tokens of the first frames in the cache as attention sinks next to a sliding window~\cite{yang2025longlive,liu2025rollingforcing,yi2025deepforcing}. These retain the tokens of real frames rather than learned summaries. Po et al.~\cite{po2025longcontext} add a block-wise state-space memory to a model with local attention and evaluate memory on Memory Maze with pose conditioning. We follow their setup (data, pose conditioning, clean prefix) and the DFoT training recipe~\cite{song2025dfot}.
 
 % =====================================================================================================================
-\section{Model and Attention Patterns}\label{sec:model}
-This section describes the model shared by all experiments: the backbone and its registers, the three kinds of
-attention layer that the experiments vary, how these are arranged into attention patterns, and what each pattern
-costs and how far back in time it can see.
+\section{Model \& Attention Patterns}\label{sec:model}
+
+We now describe the model we use across experiments, varied only by the kinds of cross-frame attention layers we use.
 
 \begin{figure*}[t]
 \centering
@@ -162,7 +109,7 @@ costs and how far back in time it can see.
     \frameblock{3}{gray!10}{regc!60}{$t{-}1$}\frameblock{3.75}{gray!10}{regc!90}{$t$}}
   {\draw[dashed] (0.375,-0.65) -- (0.375,0.7);
    \draw[<->] (0.4,-0.72) -- node[below, font=\tiny] {register window $K$} (4.1,-0.72);}
-  {Q2: R layers also read registers of\\frames older than the window}
+  {Experiment 2: R layers also read registers\\of frames older than the window}
 \begin{scope}[yshift=-2.0cm, xshift=3.8cm, font=\scriptsize]
   \node[draw, minimum width=3mm, minimum height=3mm, fill=patchc!60, inner sep=0] at (0,0) {};
   \node[anchor=west] at (0.2,0) {patch tokens (64 per frame)};
@@ -172,94 +119,55 @@ costs and how far back in time it can see.
 \end{scope}
 \end{tikzpicture}}
 \caption{The three kinds of cross-frame layer. Every pattern alternates within-frame layers (F) with cross-frame
-layers, X as in (a) or R as in (b). Q1 varies how many of the nine cross-frame layers are R; Q2 widens the register
-window of every R layer from $K=W=8$ to $K=16$, as in (c).}
+layers, X as in (a) or R as in (b). Experiment~1 varies how many of the nine cross-frame layers are R; Experiment~2 widens the
+register window of every R layer from $K=W=8$ to $K=16$, as in (c).}
 \label{fig:patterns}
 \end{figure*}
 
-\textbf{Backbone.} A pixel-space DiT~\cite{peebles2023dit} with 18 layers, width 384, 6 heads and MLP ratio 4
-(48.7M parameters). Each $64\times64$ frame is cut into $8\times8$ patches, giving 64 patch tokens, and receives the
-same 8 learned register tokens; registers of different frames start identical and are told apart only by their
-temporal position. Patches use 2D rotary position embeddings within the frame and a temporal one across frames;
-registers use the temporal one only. Each frame has its own noise level and is conditioned on the agent's position
-and heading at that frame, both entering through adaLN, as in Po et al.~\cite{po2025longcontext}: the model knows
-where the agent is and has to work out what it sees. The network predicts $v$~\cite{salimans2022progressive} for every
-patch; registers are dropped at the output.
+\textbf{Backbone.} We use a pixel-space DiT~\cite{peebles2023dit} with 18 layers, width 384, 6 heads and MLP ratio 4 (48.7M parameters). Each $64\times64$ frame is cut into $8\times8$ patches, giving 64 patch tokens, and receives the same 8 learned register tokens. Registers of different frames start identical and are distinguished only by their temporal position. Patches use 2D rotary position embeddings within the frame and a temporal one across frames, and registers use the temporal one only. Each frame has its own noise level and is conditioned on the agent's position
+and heading at that frame, both entering through adaLN, as in Po et al.~\cite{po2025longcontext}, so intuitively the model knows where the agent is and just has to work out what it sees. The network predicts $v$~\cite{salimans2022progressive} for every
+patch, and registers are dropped at the output.
 
-\textbf{Layer types (Fig.~\ref{fig:patterns}).} Every layer is a standard DiT block (adaLN, attention, MLP) that differs
-only in which tokens take part and which they may attend to.
-\begin{itemize}
-\item \Lay{F} (within-frame): the 72 tokens of each frame (patches and registers) attend to each other.
-\item \Lay{X} (cross-frame): every token of frame $t$ attends to every token of frames $t{-}W{+}1,\dots,t$, with $W=8$.
-\item \Lay{R} (register-only): only the registers enter the block, attention and MLP. The registers of frame $t$ attend
-to the registers of frames $t{-}K{+}1,\dots,t$, with $K=W=8$ unless stated; patches skip the block unchanged.
-\end{itemize}
-In an R layer, information crosses frames only through registers: they gather it from their frame's patches in the
-F layer before and hand it back in the F layer after. All cross-frame attention is causal, so training and generation
-see the same masks.
+\textbf{Layer types (Fig.~\ref{fig:patterns}).} Every layer is a standard DiT block (adaLN, attention, MLP) that differs only in which tokens take part and which they may attend to. \Lay{F} layers are within-frame, so the 72 tokens of each frame (patches and registers) attend to each other. \Lay{X} layers are full cross-frame, where every token of frame $t$ attends to every token of frames $t{-}W{+}1,\dots,t$, with $W=8$. \Lay{R} layers are register-only (register attention), so only the registers enter the block, attention and MLP. The registers of frame $t$ attend to the registers of frames $t{-}K{+}1,\dots,t$, with $K=W=8$ unless stated; patches skip the block unchanged.
 
-\textbf{Patterns.} Layers alternate F with a cross-frame layer, giving nine cross-frame layers. The standard model
-(``stage~1'') has nine X layers. Variant r$n$ makes $n$ of them register-only (all patterns are listed in
-Table~\ref{tab:q1}). Following VGGT-$\Omega$, R layers are spread through depth: r2 and r4 are nested, and r2, r4 and r6
-keep the first and last cross-frame layers full, since precise motion between neighbouring frames seemed to need
-token-level attention; r8 keeps a single X layer in the middle, and r9 has none, so its patches never attend across
-frames.
+In an R layer, information crosses frames only through registers, so intuitively they gather it from their frame's patches in the F layer before and hand it back in the F layer after. This makes an R layer far cheaper than an X layer: for each new frame it compares 8 register queries with $8K=64$ register keys instead of 72 queries with $72W=576$ keys, about 80$\times$ fewer, and caches 8 instead of 72 tokens per past frame. All cross-frame attention is causal, so training and generation see the same masks.
 
-\textbf{Cost.} For one new frame, an X layer compares 72 queries with $72W=576$ keys; an R layer compares 8 queries
-with $8K=64$ keys, about 80$\times$ fewer, and needs 8 instead of 72 cached tokens per past frame. Because patches
-also skip the MLP of R layers, the whole model's cost falls from 5.25 GFLOPs per frame (stage~1) to 2.65 (r9), and a
-training step from 0.62 to 0.24\,s on one A100. Skipping R blocks also means patches pass through fewer layers (9 of
-18 in r9), a confound we return to in Section~\ref{sec:q1}.
+\textbf{Model layer patterns.} Layers alternate F with a cross-frame layer, giving nine cross-frame layers. The standard model (``stage~1'') has nine X layers. Variant r$n$ makes $n$ of them register-only (all patterns are listed in Table~\ref{tab:q1}). Following VGGT-$\Omega$, R layers are spread through depth: r2 and r4 are nested, and r2, r4 and r6 keep the first and last cross-frame layers full, on the guess that precise motion between neighboring frames needs token-level attention; r8 keeps a single X layer in the middle, and r9 has none, so its patches never attend across frames.
 
-\textbf{Reach.} Stacked windowed layers chain: information can travel $W{-}1$ frames back per cross-frame layer.
-Through nine cross-frame layers the model's history therefore reaches at most $9\times7=63$ frames, and through nine
-R layers with a 16-frame register window (Q2), $9\times15=135$ frames. A revisit counts as beyond memory only if the
-view was last seen further back than this reach, not merely more than $W$ frames ago.
+% \textbf{Cost.} For each new frame, an X layer compares 72 queries with $72W=576$ keys, while an R layer compares 8 queries with $8K=64$ keys, about 80$\times$ fewer, and needs 8 instead of 72 cached tokens per past frame. Because patches also skip the MLP of R layers, the whole model's cost falls from 5.25 GFLOPs per frame (stage~1) to 2.65 (r9), and a training step from 0.62 to 0.24\,s on one A100. Skipping R blocks also means patches pass through fewer layers (9 of 18 in r9), a confound we return to in Section~\ref{sec:q1}.
+
+% As a remark, stacked windowed layers chain in the sense that information can travel $W{-}1$ frames back per cross-frame layer. Through nine cross-frame layers the model's history therefore reaches at most $9\times7=63$ frames, and through nine R layers with a 16-frame register window (Q2), $9\times15=135$ frames. A revisit counts as beyond memory only if the view was last seen further back than this reach, not merely more than $W$ frames ago.
 
 % =====================================================================================================================
 \section{Experiments}\label{sec:exp}
-We first describe the setup that both experiments share (\S\ref{sec:setup}), then the two experiments: how many
-cross-frame layers can be register-only (\S\ref{sec:q1}), and whether registers kept beyond the window act as memory
-(\S\ref{sec:q2}). For each we state the hypothesis, the design, the results, and how far the results can be trusted.
-This project was heavily compute-constrained: every run was paid for out of pocket, and even the experiments reported
-here cost several hundred dollars. The experiments are therefore smaller and less tidy than we would like, with one
-seed per configuration, unconverged models and some design decisions made while runs were in progress; we report
-these choices as they happened (Appendix~\ref{app:deviations}).
+We now describe the experiments we run, and we preface this by saying that this project was heavily compute-constrained (even the preliminary experiments reported here cost several hundred dollars, such is the cost of science...). The experiments are therefore smaller and significantly less tidy than we would like, with generally one seed only per configuration, unconverged models and some design decisions that were made while runs were in progress. We report these in the appendix and throughout our discussion with full transparency.
 
 \subsection{Shared setup}\label{sec:setup}
-\textbf{Data.} Memory Maze 9$\times$9~\cite{pasukonis2023memorymaze}: 2,900 training trajectories of 1,001 frames
-(about 10\% of the released set), each in its own random maze; evaluation uses the held-out trajectories (different
-mazes). Training clips are 32 frames for Q1 and 128 for Q2.
+\textbf{Data.} Memory Maze~\cite{pasukonis2023memorymaze} is a 3D environment built to test long-term memory in reinforcement learning agents. Each episode takes place in a randomly generated maze (layouts from the DMLab-30
+generator) with walls of varied colors and several colored objects, and the agent sees a $64\times64$ first-person view whose border shows the color of its current target object. The released offline dataset was recorded by a scripted policy that walks to randomly chosen points under action noise, so trajectories explore the maze and form loops,
+often returning to places seen earlier. We use the $9\times9$ mazes, which have three objects: 2,900 training trajectories of 1,001 frames, each in its own maze (one archive, about 10\% of the 29k released for training), and the 1k held-out trajectories for evaluation, whose mazes are never seen in training. As in Po et al.~\cite{po2025longcontext}, every frame is conditioned on the agent's true position and heading. Training clips are 32 frames long for Experiment~1 (Section~\ref{sec:q1}) and 128 for Experiment~2 (Section~\ref{sec:q2}).
 
-\textbf{Training.} One recipe for every model (from DFoT~\cite{song2025dfot}; Appendix~\ref{app:details}):
-v-prediction with per-frame noise levels (diffusion
-forcing~\cite{chen2024diffusionforcing}) plus a clean prefix, AdamW at $3\times10^{-4}$, batch 64, a
-warmup--stable--decay schedule~\cite{hagele2024wsd}: 50k constant steps, linear decay to 0 at 70k. Four models were
-then re-warmed and decayed again to 140k. Each run used one A100.
+We chose Memory Maze because global scene knowledge (which part of the maze the agent is in, which walls and objects are where) should matter across frames, while each frame carries far less local detail than real video, and it is helpful that revisits are frequent and can be identified from the recorded poses. That being said, this certainly leaves open what our results imply for video DiTs trained on real-world data. Testing that was out of reach with our compute, so we treat this work as an initial
+investigation of our questions in a simplified setting.
 
-\textbf{Metrics.} On 64 held-out clips: \emph{teacher-forced PSNR}, where each of 24 frames is sampled with 50 DDIM
-steps~\cite{song2021ddim} from the true previous frames (one-step quality), and \emph{rollout PSNR}, where the model
-gets 8 real frames and generates 24 frames autoregressively, with the true poses (multi-step quality; LPIPS
-\cite{zhang2018lpips} in the appendix). Copying the previous frame scores 21.5\,dB teacher-forced and copying the last
-context frame 17.3\,dB on rollouts, far below every model. We compare decayed checkpoints with raw weights, which beat
-the EMA after a decay.
+\textbf{Training.} We follow a common recipe for every model (from DFoT~\cite{song2025dfot}; Appendix~\ref{app:details}), training v-prediction with per-frame noise levels (diffusion forcing~\cite{chen2024diffusionforcing}) plus a clean prefix, AdamW at $3\times10^{-4}$, batch 64, a warmup--stable--decay schedule~\cite{hagele2024wsd}: 50k constant steps, linear decay to 0 at 70k. Four models were
+then re-warmed and decayed again to 140k (we had hoped 70k steps would bring the models close to convergence at our scale, but they were still clearly improving). % Each run used one A100.
 
-\textbf{Uncertainty.} Sampling of evaluation clips contributes little: paired over the same 64 clips, standard
-errors of the difference between two models are under 0.1\,dB teacher-forced and about 0.3\,dB on rollouts
-(Appendix~\ref{app:paired}). Training randomness is larger, and we have one estimate of it: two seeds of the
-standard model differ by 0.67\,dB teacher-forced at 70k. We therefore treat differences between patterns smaller than
-about 0.7\,dB as unresolved. That threshold is itself rough, since it rests on a single pair of seeds.
+\textbf{Metrics.} On 64 held-out clips, we evaluate \emph{teacher-forced PSNR}, where each of 24 frames is sampled with 50 DDIM steps~\cite{song2021ddim} from the true previous frames (one-step quality), and \emph{rollout PSNR}, where the model gets 8 real frames and generates 24 frames autoregressively, with the true poses (multi-step quality; LPIPS \cite{zhang2018lpips} in the appendix). Copying the previous frame scores 21.5\,dB teacher-forced and copying the last
+context frame 17.3\,dB on rollouts, far below every model. We compare decayed checkpoints with raw weights, which beat the EMA after a decay.
 
-\subsection{Experiment 1 (Q1): how many cross-frame layers can be register-only?}\label{sec:q1}
-\textbf{Hypothesis and design.} If registers can carry what the next frame needs from the past, quality should hold
-as cross-frame layers become register-only, up to some breaking point. We trained stage~1 (two seeds), r2, r4, r6,
-r8 and r9 (one seed each, seed 0) and, as a check on whether the standard model relies on its registers, stage~1
-with no registers. Patterns r2 and r4 were planned first; r6, r8 and r9 were added after r2 and r4 showed no clear
-cost (Appendix~\ref{app:deviations}). Comparisons are step-matched: every model gets the same steps and batch, so
-register-heavy models use fewer FLOPs.
+\textbf{Uncertainty.} Many of our models have very similar metrics. Standard errors over test clips are small (Table~\ref{tab:paired1}), but they do not capture training randomness, which is larger: two seeds of the standard model differ by 0.67\,dB teacher-forced PSNR. Our comparisons are therefore inconclusive for fine-grained ranking, which in any case would mean little for such a specific setting.
+% NOTE: originally the draft wrote the below, but I think it is better to just say that the differences are small and we cannot conclude much from them.
+% Sampling of evaluation clips contributes little: paired over the same 64 clips, standard errors of the difference between two models are under 0.1\,dB teacher-forced and about 0.3\,dB on rollouts (Appendix~\ref{app:paired}). Training randomness is larger, and we have one estimate of it: two seeds of the standard model differ by 0.67\,dB teacher-forced at 70k. We therefore treat differences between patterns smaller than about 0.7\,dB as unresolved. That threshold is itself rough, since it rests on a single pair of seeds.
+
+\subsection{Experiment 1: how many cross-frame layers can be register-only?}\label{sec:q1}
+
+We trained stage~1 (baseline model with registers but no register attention), r2, r4, r6,
+r8 and r9, and, as a check on whether the standard model relies on its registers, stage~1
+with no registers. As the models are not converged, we compare them at matched numbers of training steps.
 
 \begin{table*}[t]
-\caption{Q1: PSNR (dB) of each attention pattern on 64 held-out clips, decayed checkpoints, raw weights. TF =
+\caption{Experiment~1: PSNR (dB) of each attention pattern on 64 held-out clips, decayed checkpoints, raw weights. TF =
 teacher-forced (one-step) PSNR; rollout = 24 generated frames from 8 real ones. Speed and peak memory are for
 training (batch 64, 32-frame clips, one A100). Only four patterns were continued to 140k.}
 \label{tab:q1}
@@ -292,117 +200,66 @@ Copy previous / last frame & & & & & & 21.54 & 17.27 & & \\
 \label{fig:q1}
 \end{figure}
 
-\textbf{Results (Table~\ref{tab:q1}, Fig.~\ref{fig:q1}).} At 70k, teacher-forced PSNR ranges from 32.72\,dB (r4)
-to 33.99\,dB (r8), while the two stage~1 seeds alone span 33.22--33.89\,dB. r2, r6, r9 and the model without
-registers fall inside the seed range; r8 lies 0.1\,dB above it and r4 0.5\,dB below. Neither tracks the number of R
-layers: r4 sits between r2 and r6, which are not worse. At 140k, after a second decay, stage~1 and r6 both reach
-35.51\,dB, r9 35.36 and r4 35.05. All four gained about 2\,dB from 70k, more than any gap between them, and the order
-changed (r6 and r9 were ahead of stage~1 seed 0 at 70k, not at 140k), so a single checkpoint does not rank these
-models. Rollout PSNR (22.1--23.2\,dB at 70k, 23.7--24.6 at 140k) is highest for r8 and r9 at both points, but over
-24 frames it is dominated by inventing regions never seen, and its clip-level noise is four times larger, so we read
-little into it. Samples (Appendix~\ref{app:samples}) show the same picture: every pattern keeps
-geometry and camera motion for 24 frames, errors start where the camera reveals unseen space, and we see no
-qualitative difference between patterns.
+\textbf{Results (Table~\ref{tab:q1}, Fig.~\ref{fig:q1}).} At 70k, teacher-forced PSNR lies between 32.72\,dB (r4) and 33.99\,dB (r8) for all patterns, while the two seeds of stage~1 alone give 33.22 and 33.89\,dB, which gives a sense of the training randomness from the seed alone. At 140k, stage~1 and r6 both reach 35.51\,dB, r9 35.36 and r4 35.05. The differences do not follow the number of R layers, all four continued models gained about 2\,dB between the two checkpoints, and their order changed (r6 and r9 were ahead of
+stage~1 seed~0 at 70k, not at 140k). We therefore read the table as showing no large cost from register-only layers at these training lengths, and we do not rank the patterns. Rollout PSNR is highest for r8 and r9 at 70k and for r9 at 140k, though we note that over 24 frames this mostly reflects how a model invents regions it has never seen, and its clip-level noise is about four times larger. The samples (Appendix~\ref{app:samples}) agree: we see no qualitative difference between patterns.
 
-\textbf{Is the register path actually used?} One might worry that R layers are simply ignored. We test this by
-feeding R layers the past of a different clip at inference (``R-swap'', 256 clips, 16 clean then 16 noisy frames,
-50k checkpoints) and measuring the rise in v-MSE (Appendix~\ref{app:cuts}). In r2 and r4 R-swap costs only 1--28\%:
-the X layers carry the history. From r6 on it costs 136--544\%, as much as swapping the X layers' past costs
-stage~1 (210--476\%). The model switches from bypassing registers to relying on them between four and six R layers,
-with no drop in quality. Conversely, stage~1 does not need registers: without them it lies between its two seeds at
-12\% fewer FLOPs, and blocking its X layers from past registers costs only 6--14\%. The register route in r6--r9 is
-one the R layers create.
+\textbf{Do the R layers carry information?} We also check whether the R layers are simply ignored. In particular, we feed the R layers the past of a different clip at inference (``R-swap'', 50k checkpoints, Appendix~\ref{app:cuts}) and measure the rise in v-MSE. In r2 and r4 this costs 1--28\%, so their X layers carry much of the context information, but from r6 on it costs 136--544\%, comparable to swapping the X layers' past in stage~1 (210--476\%). The models with six or more R layers therefore do route history through the registers, as we would expect. Stage~1, by contrast, makes little use of
+its registers: blocking its X layers from past registers costs 6--14\%, and stage~1 without registers performs comparably to stage~1 with them.
 
-\textbf{How far to trust this.} The claim we can support is an \emph{absence of a large cost}: at this scale and
-budget, making every cross-frame layer register-only costs less than about 0.7\,dB teacher-forced, the size of the
-seed spread. We cannot rank the patterns. Three confounds remain. (i) Each model has one seed. (ii) No model is
-converged: r9 still gained 1.11\,dB from 140k to 240k (Appendix~\ref{app:conv}), and the patterns moved relative to
-each other between 70k and 140k. (iii) R layers change two things at once, cross-frame access and patch depth
-(patches in r9 pass through only 9 of 18 layers), and we did not run the control that replaces R layers with F layers.
-The comparison is also step-matched; a compute-matched one would give r9 about twice as many steps and favor it
-further.
+% Of course, the results so far only show the absence of a large cost in our specific training setting, so again we take everything with a significant grain of salt. Finer conclusions are out of reach because (i)~each pattern has one seed, and the seed spread itself comes from a single
+% pair; (ii)~no model is converged (r9 gained a further 1.11\,dB from 140k to 240k, Appendix~\ref{app:conv}), and the
+% patterns moved relative to each other between checkpoints; and (iii)~R layers change two things at once, cross-frame
+% access and patch depth (patches in r9 pass through only 9 of 18 layers), and we did not run the control that replaces
+% R layers with F layers. The comparison is also step-matched, not compute-matched.
 
-\subsection{Experiment 2 (Q2): do registers beyond the window act as memory?}\label{sec:q2}
-\textbf{Hypothesis and prediction.} r9's history is limited to 63 frames by its 8-frame register window. If registers
-can serve as memory, then widening the register window to $K=16$ (reach 135 frames, more than a 128-frame clip)
-should reduce error on frames that revisit a view last seen more than 63 frames earlier, \emph{relative to first
-visits} to new views. A general benefit of more context would lower both; memory predicts a larger drop on revisits.
+\subsection{Experiment 2: can registers beyond the window act as memory?}\label{sec:q2}
 
-\textbf{Design.} Base: r9 trained toward convergence (240k steps, raw weights). Two arms fine-tune it for 25k steps on
-128-frame clips (batch 16, lr $10^{-4}$, decay over the last 5k), identical except the register window: \emph{16}
-($K=16$) and \emph{window} ($K=8$, as in pre-training), which controls for the extra training and longer clips. A
-near-converged base keeps the control from improving just by training more; it improved by 0--1.6\%. The 16-frame
-arm's validation loss caught up with the control's by 8--10k steps and stayed within 0.4\% after. \emph{Evaluation:}
-on 256 held-out 128-frame clips, for every target $t\ge65$, frames $0..t{-}1$ are clean and frame $t$ is noised to
-level 0.2, 0.5 or 0.8; we record v-MSE. Targets start at 65 because fine-tuning keeps a clean prefix of 65--127
-frames. A frame is a \emph{revisit with gap $g$} if the agent was within 0.5 maze units and 45$^\circ$ of the same
-pose $g$ frames earlier in a separate visit. Far revisits ($g\ge64$) are 1,472 frames in 123 clips (9\% of targets);
-first visits are 13,797. Memory predicts that the 16-frame arm does better than the control on far revisits, and by
-more than on first visits.
+This experiment is (unfortunately) even more preliminary: one fine-tuning run per setting and one evaluation, which
+we describe briefly (details in Appendix~\ref{app:q2}). Starting from r9 trained for 240k steps, we fine-tune two
+copies for 25k steps on 128-frame clips. In one, the R layers read the registers of the last 16 frames instead of 8;
+the other keeps 8 frames and serves as a control that gets the same extra training. On 256 held-out clips, we then
+noise each frame from 65 onward to level 0.2, 0.5 or 0.8, give the model all earlier frames clean, and measure its
+prediction error (v-MSE). We compare two kinds of frames: \emph{far revisits}, where the agent is back at a position
+and heading it last had 64 or more frames earlier (1,472 frames), and \emph{first visits}, where it has not been at
+that pose before in the clip (13,797 frames). If the older registers carried memory, the 16-frame model should improve
+on far revisits more than on first visits.
 
 \begin{table}[t]
-\caption{Q2: v-MSE ($\times10^{-3}$) at noise 0.2 / 0.5 / 0.8 on targets $t\ge65$ of 256 held-out clips (raw
-weights). Lower is better.}
+\caption{Experiment 2: v-MSE ($\times10^{-3}$) at noise 0.2 / 0.5 / 0.8 on frames 65--127 of 256 held-out clips.}
 \label{tab:q2}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lcc@{}}
 \toprule
-Model & first visits & far revisits ($g\ge64$) \\
+Model & first visits & far revisits \\
 \midrule
-Base (r9 at 240k, no fine-tune) & 2.77 / 1.00 / 0.91 & 2.75 / 1.01 / 1.03 \\
-Window arm, $K=8$ (control) & 2.73 / 1.00 / 0.92 & 2.71 / 1.00 / 1.03 \\
-16-frame arm, $K=16$ & 2.75 / 1.00 / 0.90 & 2.72 / 1.01 / 1.03 \\
-16-frame arm, cut to $K=8$ at test & 2.78 / 1.02 / 0.95 & 2.74 / 1.03 / 1.06 \\
+Control, 8-frame window & 2.73 / 1.00 / 0.92 & 2.71 / 1.00 / 1.03 \\
+16-frame window & 2.75 / 1.00 / 0.90 & 2.72 / 1.01 / 1.03 \\
+16-frame, cut to 8 at test & 2.78 / 1.02 / 0.95 & 2.74 / 1.03 / 1.06 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Result (Table~\ref{tab:q2}).} On far revisits the 16-frame arm and the control are indistinguishable
-(2.72 / 1.01 / 1.03 vs 2.71 / 1.00 / 1.03), and on first visits they differ by under 1\%. Memory would show up as a
-lower error on far revisits in particular; there is none. A per-clip analysis (Appendix~\ref{app:paired}) bounds any
-revisit-specific gain to about 0.5\% at noise 0.2, and at noise 0.8 the wider window is, if anything, slightly worse on
-far revisits. A preliminary run from a less trained base, with an unlimited register window and 10k steps, agreed
-(Appendix~\ref{app:q2}).
+\textbf{Results (Table~\ref{tab:q2}).} The 16-frame model and the control have essentially the same error,
+both on far revisits and on first visits. The 16-frame model does use the older registers: if we cut its window back
+to 8 frames at test time, its error rises by 0.5--4\%, and its last R layer puts about half of its register attention on
+frames 8--15 back. But neither effect is larger on far revisits than on first visits.
 
-\textbf{Diagnostics: is the extra reach used, and for what?} All are inference-only (Appendix~\ref{app:q2}).
-(1)~\emph{Cut.} Restricting the 16-frame arm to 8 frames at test time raises its error by 1--4\% on first visits
-(Table~\ref{tab:q2}, last row), so it does read the older registers, but by no more on far revisits. (2)~\emph{Attention.} Its
-last R layer sends half of its register attention to frames 8--15 back; the far-revisit minus first-visit difference
-in that share is between $-0.001$ and $+0.003$ in every layer (SEM $\le0.001$): no retrieval on revisits.
-(3)~\emph{Probes.} Ridge probes on frame $t$'s registers recover the relative pose of frame $t{-}16$ a little better
-for the 16-frame arm (R$^2$ 0.55 vs 0.50), but at lag 64 all models, including the control that cannot see that
-far, give the same R$^2$, so nothing extra is stored. (4)~\emph{Swap.} Replacing all frames 64+ back with another
-clip's changes the 16-frame arm's error by under 0.05\% on average; the control's outputs are bit-identical, which
-also confirms the masking. Together: the wider window is used as a bit more recent context, never as memory.
+Overall, we find no clear sign of memory, but we consider the experiment inconclusive: every frame of a revisit counts, so the frames just before a target usually already show the view, and one-step prediction from a long clean history rarely needs anything older. We also have one run per setting.
+% (i)~Every frame of a revisit counts, not only its first, so the frames just before a target usually already show the view; with the true pose and a long clean history, one-step prediction rarely needs anything older. (ii)~We did not measure how much an ideal memory could help in this evaluation (for example with a model given full attention over the clip), so we cannot say how large an effect we should have expected. (iii)~The base model has no full cross-frame layers, so registers never attend directly to the patches of earlier frames, which may limit what they can learn to keep; a pattern with some X layers could behave differently. Beyond these, we have one run per setting, one base model, one window size and a short fine-tune. An evaluation that requires memory, such as generating the return to a view after a long excursion, is the natural next step.
 
-\textbf{How far to trust this.} The negative result is precise (resolution about 0.5\% v-MSE), but it is a negative
-result for this objective and evaluation, not for registers in general. The key caveat is headroom: even the control
-predicts far revisits no better than first visits (Table~\ref{tab:q2}). With 65+ clean recent
-frames, the next frame is predictable from the last few, so neither training nor evaluation rewards memory. Also:
-one seed per arm, one base model, one window size, and 128-frame training clips.
 
 % =====================================================================================================================
-\section{Limitations and Threats to Validity}\label{sec:trust}
-\textbf{External validity.} One dataset: Memory Maze at 64$\times$64, rendered, low-texture and pose-conditioned,
-with 10\% of the released data. One small model (48.7M). A generator for natural video must carry far more
-appearance detail across frames, which 8 registers may not hold; our Q1 result says nothing about that regime.
-\textbf{Statistical validity.} One seed per pattern and per Q2 arm; a seed spread estimated from one pair; 64 clips
-for generation metrics. \textbf{Internal validity.} Unconverged models; step-matched rather than compute-matched;
-one learning rate, tuned on a 12-layer stage~1; R layers confound cross-frame access with patch depth; count and
-placement of R layers are confounded (Appendix~\ref{app:details}). \textbf{Construct validity.} PSNR rewards blur,
-rollout PSNR mostly measures how a model invents unseen regions, and Q2's one-step evaluation with a clean history
-rarely needs memory. \textbf{Process.} Patterns r6--r9 and the Q2 window were chosen after seeing earlier results,
-and several schedule changes were made during runs; all are logged in Appendix~\ref{app:deviations}.
+\subsection{Limitations}\label{sec:trust}
+
+We have already mentioned many of the relevant limitations in detail throughout the paper, but as a summary, our experiments are small and preliminary, run on one dataset (Memory Maze at 64$\times$64, rendered, low-texture and pose-conditioned) with one small model (48.7M). A generator for natural video must carry far more appearance detail across frames, which 8 registers may not hold, so we do not draw conclusions about that regime. Because of the compute the runs demand, our models are also not converged, and we compare them at matched numbers of steps.
+
+Statistically, the results are also inconclusive since we lacked the compute to train several seeds per configuration and estimate training noise. In terms of the metrics we looked at, PSNR rewards blur, and rollout PSNR mostly measures how a model invents unseen regions, and the setting of Experiment~2 was (obviously) very rough, but within the scope of a course project without significant compute we maintained the best rigor we could.
 
 \section{Conclusion and Future Work}
-In a small causal video DiT on Memory Maze, all cross-frame communication can go through 8 registers per frame
-without a measurable loss at our budget, for half the FLOPs. Keeping those registers beyond the window does not
-produce memory under a next-frame denoising objective: the model reads the extra registers as recent context and
-ignores the distant past. The most direct next steps are: an evaluation and training signal that require memory
-(generating through a long excursion and back, or sampling clips rich in far revisits); more seeds and a
-compute-matched Q1 comparison; the F-layer control that separates patch depth from register routing; and larger
-models and natural-video datasets.
+In a small causal video DiT on Memory Maze, routing all cross-frame communication through 8 registers per frame
+showed no large loss at our budget, for half the FLOPs, although our runs are often not fully converged. A preliminary test of registers kept beyond the window as memory was inconclusive, though the model does make some use of the older registers. The results are limited by the small model, low-resolution data, and lack of seeds, but they suggest that registers can be a cheap way to carry information across frames, which we think justifies a more thorough investigation. The most obvious future work should improve the experimental rigor and scale to real-world data and larger models, and we hope this work can serve as a starting point for that.
+% The most direct next steps are an evaluation and training signal that require memory (generating through a long excursion and back, or sampling clips rich in far revisits); more seeds and a compute-matched Q1 comparison; the F-layer control that separates patch depth from register routing; and larger models and natural-video datasets.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{refs}
@@ -412,8 +269,11 @@ models and natural-video datasets.
 % =====================================================================================================================
 \appendix
 \section{Model and Training Details}\label{app:details}
+Code, configurations, training logs and evaluation results for every run are available at
+\url{https://github.com/elvinlo/register_dits}.
+
 \begin{table}[h]
-\caption{Hyperparameters shared by all Q1 runs.}
+\caption{Hyperparameters shared by all Experiment~1 runs.}
 \footnotesize
 \begin{tabular}{@{}lp{5.9cm}@{}}
 \toprule
@@ -433,40 +293,17 @@ Sampling & 50 DDIM steps, no guidance \\
 \bottomrule
 \end{tabular}
 \end{table}
-\textbf{Learning rate.} Swept $10^{-4}$, $2\times10^{-4}$, $3\times10^{-4}$ for 5k steps on a 12-layer stage~1
-(validation loss 0.00106 / 0.00078 / 0.00068); $3\times10^{-4}$ used for all models without re-tuning per pattern.
-\textbf{Placement of R layers.} Spread through depth, as in VGGT-$\Omega$. r2 and r4 are nested (r4 contains r2's R
-layers) and keep the first and last cross-frame layers full; r6 extends this; r8 keeps a single X layer at layer 10;
-r9 has none. Going from r2 to r4 adds both more R layers and an earlier one, so count and position are partly
-confounded. \textbf{Overfitting.} Each frame is seen about 35 times by 50k steps; EMA loss on 1,024 training and
-1,024 held-out clips differs by under 1\% throughout (stage~1 and r4 checked).
+\textbf{Learning rate.} Chosen by a 5k-step sweep on a 12-layer stage~1 ($10^{-4}$, $2\times10^{-4}$,
+$3\times10^{-4}$) and not re-tuned per pattern. \textbf{Placement of R layers.} r2 and r4 are nested (r4 contains r2's
+R layers) and keep the first and last cross-frame layers full; r6 extends this; r8 keeps a single X layer in the
+middle; r9 has none. Going from r2 to r4 adds both more R layers and an earlier one, so count and position are partly
+confounded. \textbf{Overfitting.} Training and held-out loss differ by under 1\% throughout (stage~1 and r4 checked),
+so we see no sign of overfitting to the 10\% data subset.
 
 \FloatBarrier
-\section{Q1: Full Results}\label{app:q1}
+\section{Experiment 1: Additional Results}\label{app:q1}
 \begin{table}[h]
-\caption{Q1 at 50k steps (EMA, end of the constant learning rate), 64 clips.}
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lccc@{}}
-\toprule
-Model & Test loss ($10^{-4}$) & Rollout PSNR / LPIPS & TF PSNR \\
-\midrule
-Stage 1, s0 & 2.14 & 21.07 / 0.215 & 31.22 \\
-Stage 1, s1 & 1.98 & 21.36 / 0.212 & 31.81 \\
-No registers & 2.04 & 21.36 / 0.205 & 31.52 \\
-r2 & 2.18 & 20.86 / 0.218 & 31.15 \\
-r4 & 2.28 & 21.07 / 0.217 & 30.74 \\
-r6 & 2.18 & 21.44 / 0.212 & 31.60 \\
-r8 & 2.09 & 21.69 / 0.203 & 31.96 \\
-r9 & 2.22 & 21.76 / 0.201 & 31.40 \\
-\midrule
-Copy baselines & & 17.27 / --- & 21.54 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[h]
-\caption{Q1 after decay (raw weights): test loss ($10^{-4}$, 256 clips) and rollout LPIPS.}
+\caption{Experiment 1 after decay (raw weights): test loss ($10^{-4}$, 256 clips) and rollout LPIPS (64 clips).}
 \footnotesize
 \begin{tabular}{@{}lcccc@{}}
 \toprule
@@ -489,15 +326,40 @@ r9 & 1.80 & 0.174 & 1.30 & 0.166 \\
 \begin{figure*}[h]
 \centering
 \includegraphics[width=\textwidth]{q1_140k_curves.pdf}
-\caption{Training curves of all Q1 runs to 140k (EMA evaluations past 70k). The re-warm at 70k costs every
-continued run 18--21\% raw validation loss, regained by 100--110k.}
+\caption{Training curves of all Experiment~1 runs. Raising the learning rate again at 70k for the continued runs
+temporarily costs each of them 18--21\% validation loss, regained by 100--110k.}
 \label{fig:curves}
 \end{figure*}
 
+\textbf{Paired comparisons.} Table~\ref{tab:paired1} gives the differences of Table~\ref{tab:q1} computed per clip. Their standard errors reflect clip sampling only, not training randomness, which is larger (Section~\ref{sec:setup}).
+
+\begin{table}[h]
+\caption{PSNR difference to stage~1 seed~0 (dB), computed per clip (same clips and noise), mean $\pm$ standard error over clips; decayed checkpoints, raw weights.}
+\label{tab:paired1}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{70k} & \multicolumn{2}{c}{140k} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Model & TF & Rollout & TF & Rollout \\
+\midrule
+Stage 1, seed 1 & \pmm{+0.67}{0.08} & \pmm{+0.42}{0.21} & & \\
+No registers & \pmm{+0.26}{0.07} & \pmm{+0.12}{0.23} & & \\
+r2 & \pmm{+0.11}{0.06} & \pmm{+0.20}{0.19} & & \\
+r4 & \pmm{-0.50}{0.06} & \pmm{-0.01}{0.27} & \pmm{-0.46}{0.06} & \pmm{-0.34}{0.25} \\
+r6 & \pmm{+0.38}{0.07} & \pmm{+0.52}{0.26} & \pmm{-0.00}{0.08} & \pmm{+0.33}{0.30} \\
+r8 & \pmm{+0.77}{0.07} & \pmm{+1.08}{0.31} & & \\
+r9 & \pmm{+0.24}{0.07} & \pmm{+1.05}{0.27} & \pmm{-0.14}{0.07} & \pmm{+0.58}{0.28} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Path-cut diagnostics}\label{app:cuts}
-Rise in v-MSE (\%) at noise 0.2 / 0.5 / 0.8 when a path is cut at inference, 50k checkpoints (EMA), 256 clips with
-16 clean then 16 noisy frames. R-past: R layers see only their own frame; R-swap / X-swap: R / X layers read a
-different clip's past.
+We alter one kind of cross-frame path at inference and measure the rise in v-MSE (256 clips, 16 clean then 16 noisy
+frames). \emph{R-past}: R layers see only their own frame's registers. \emph{R-swap} / \emph{X-swap}: R / X layers
+read the past of a different clip. These diagnostics were run on the 50k checkpoints (EMA weights, before any decay),
+because they were done before the longer schedules existed.
 
 \begin{table}[h]
 \caption{Path cuts at inference: rise in v-MSE (\%), noise 0.2 / 0.5 / 0.8.}
@@ -517,29 +379,39 @@ r9 & 10 / 50 / 155 & 147 / 385 / 544 & --- \\
 \bottomrule
 \end{tabular}
 \end{table}
-R-past costs little where it costs anything at all, because without past registers the R layers fall back on the
-current frame's registers, which hold nearly the same information; only wrong content (R-swap) shows the dependence.
-In stage~1, blocking the X layers from past registers costs 6--14\%, from past patches 29--147\%.
+R-past costs much less than R-swap. A likely reason is that without past registers the R layers fall back on the
+current frame's registers, which hold similar information; only wrong content (R-swap) reveals the dependence. In
+stage~1, blocking the X layers from past registers costs 6--14\%, and from past patches 29--147\%.
 
 \subsection{r9 toward convergence}\label{app:conv}
-r9 continued from 140k at lr $10^{-4}$ (re-warm 2k, hold to 220k, decay to 0 at 240k). Teacher-forced PSNR gains per
-20k at the constant rate shrank (+0.41, +0.29, +0.18, +0.14\,dB, EMA), and the EMA validation loss still fell
-1.0--1.8\% per 10k: near convergence, not converged. 240k minus 140k (raw, paired): teacher-forced
-\pmm{+1.11}{0.04}\,dB, rollout \pmm{+0.31}{0.28}\,dB. Rollout gains concentrate in the first generated frame
-(36.09 $\to$ 37.10\,dB), with little change by frame 24 (17.29 $\to$ 17.69).
+To serve as the Experiment~2 base, r9 was trained further from 140k to 240k (learning rate $10^{-4}$, decayed to 0
+from 220k). It gained another 1.11\,dB teacher-forced PSNR, and its validation loss was still falling by 1--2\% per
+10k steps before the decay, so even this model is not converged. Rollout PSNR changed little (+0.31\,dB): the gain is
+in the first generated frames (frame 1: 36.09 $\to$ 37.10\,dB; frame 24: 17.29 $\to$ 17.69\,dB).
 
 \FloatBarrier
-\section{Q2: Details}\label{app:q2}
-\textbf{Groups of target frames} ($t\ge65$, 256 clips): first visit 13,797; gap 1--8: 170; 9--32: 90; 33--63: 599;
-64+: 1,472 (123 clips).
+\section{Experiment 2: Details}\label{app:q2}
+\textbf{Setup.} Base: r9 at 240k steps (raw weights). Both models: 25k steps on 128-frame clips, batch 16, lr
+$10^{-4}$, decay over the last 5k steps, same clean-prefix training as pre-training (prefix of 65--127 frames, which
+is why targets start at $t=65$). The control improved over the base by 0--1.6\% (base, no fine-tune: 2.77 / 1.00 /
+0.91 on first visits, 2.75 / 1.01 / 1.03 on far revisits). A frame is a revisit with gap $g$ if the agent was within
+0.5 maze units and 45$^\circ$ of its current pose $g$ frames earlier, in a separate visit (a continuous stay does not
+count as a revisit of itself). Every frame of a revisit is included, not only its first.
+
+\textbf{Swap.} Replacing all frames 64 or more back with another clip's changes the 16-frame model's error by under
+0.05\% on average; the control's outputs are bit-identical, as its mask requires (chained 8-frame windows reach at most
+63 frames back).
+
+\textbf{Results by gap.} Number of target frames per group (frames 65--127 of 256 clips): first visit 13,797; gap
+1--8: 170; 9--32: 90; 33--63: 599; 64+: 1,472 (123 clips).
 
 \begin{table}[h]
-\caption{v-MSE of the 16-frame arm vs the window arm by gap, \%, noise 0.2 / 0.5 / 0.8 (raw).}
+\caption{v-MSE change by gap since the earlier visit, \%, noise 0.2 / 0.5 / 0.8 (raw weights).}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lcc@{}}
 \toprule
-Gap & 16 vs window & base (no fine-tune) vs window \\
+Gap & 16-frame vs control & base (no fine-tune) vs control \\
 \midrule
 first & +0.8 / +0.6 / $-$0.4 & +1.5 / +0.2 / +0.0 \\
 1--8 & +0.9 / +1.4 / $-$1.9 & +1.9 / +2.5 / +1.6 \\
@@ -549,14 +421,39 @@ first & +0.8 / +0.6 / $-$0.4 & +1.5 / +0.2 / +0.0 \\
 \bottomrule
 \end{tabular}
 \end{table}
-EMA weights give the same picture (DiD $-0.02\pm0.22$ / $-0.29\pm0.49$ / $+1.68\pm0.62$).
 
-\textbf{Adaptation.} Validation loss of the 16-frame arm relative to the control (raw): +4.0\% at 2k, +2.0\% at 4k,
-+0.8\% at 6k, +0.2\% at 8k, $-$0.1\% at 10k, +0.0\% at 20k, +0.4\% at 25k (decayed).
+\textbf{Paired comparisons.} Table~\ref{tab:paired2} gives per-clip differences with standard errors over clips. At noise 0.8 both differences-in-differences exceed two standard errors, in the direction opposite to memory: the wider window helps first visits slightly more than far revisits. With one run per setting and several comparisons, we do not interpret this.
 
-\textbf{Attention by lag.} 438 far revisits and 1,024 first visits, frame $t$ at noise 0.5. Share of the attention of
-frame $t$'s registers going to registers 8--15 frames back, 16-frame arm, R layers 1--17: 0.044, 0.046, 0.040, 0.041,
-0.032, 0.058, 0.077, 0.147, 0.502. The control and base put exactly zero there, as their mask requires.
+\begin{table}[h]
+\caption{v-MSE change (\%), per-clip mean $\pm$ standard error over clips, noise 0.2 / 0.5 / 0.8. DiD: per clip, the mean log ratio on
+far revisits minus that on first visits, in percentage points; memory would make it negative.}
+\label{tab:paired2}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+& noise 0.2 & noise 0.5 & noise 0.8 \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{16-frame model vs control}} \\
+first visit & \pmm{+0.8}{0.1} & \pmm{+0.6}{0.1} & \pmm{-0.4}{0.2} \\
+far revisit & \pmm{+0.9}{0.2} & \pmm{+0.4}{0.4} & \pmm{+0.8}{0.6} \\
+DiD & \pmm{+0.09}{0.25} & \pmm{+0.10}{0.47} & \pmm{+1.50}{0.65} \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{16-frame model cut to 8 frames at test time vs uncut}} \\
+first visit & \pmm{+1.0}{0.1} & \pmm{+2.2}{0.1} & \pmm{+4.0}{0.2} \\
+far revisit & \pmm{+0.5}{0.3} & \pmm{+1.8}{0.4} & \pmm{+2.2}{0.5} \\
+DiD & \pmm{-0.39}{0.26} & \pmm{-0.27}{0.47} & \pmm{-1.99}{0.62} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Adaptation.} The 16-frame model starts 4\% above the control in validation loss, as it adapts to the wider
+window, and matches it from about 8--10k steps on (within 0.4\% to the end of fine-tuning).
+
+\textbf{Attention by lag.} Share of the attention of frame $t$'s registers that goes to registers 8--15 frames back,
+in the 16-frame model, R layers 1 to 9 (438 far revisits and 1,024 first visits, noise 0.5): 0.044, 0.046, 0.040,
+0.041, 0.032, 0.058, 0.077, 0.147, 0.502. The far-revisit minus first-visit difference in this share is between
+$-0.001$ and $+0.003$ in every layer.
 
 \begin{table}[h]
 \caption{Ridge probes on frame $t$'s registers (best R layer), test R$^2$ on 256 held-out clips. ``Input'': probe on
@@ -580,14 +477,29 @@ revisit vs first (AUC) & 0.710 & 0.612 & 0.603 & 0.601 \\
 \bottomrule
 \end{tabular}
 \end{table}
-The ``been here before'' probe on registers (AUC 0.60) is worse than one on frame $t$'s thumbnail, pose and time
-(0.71): revisits are predictable from where the agent is and how late in the clip it is.
+\textbf{Probes.} The 16-frame model's registers recover frames 8--16 back slightly better than the control's. At lag
+64 all three models give the same R$^2$, including the control, which cannot see that far, so the probes show no
+extra stored information, though linear probes cannot rule it out. A ``been here before'' probe on the registers (AUC
+0.60) does worse than one on the frame's own thumbnail, pose and time (0.71).
 
-\textbf{Preliminary run.} From r9 at 140k (less trained), an arm whose R layers read the registers of \emph{all}
-earlier frames vs the window arm, 10k steps. The all-frames arm had not adapted (validation loss +4\%) and was 4--13\%
-worse everywhere; its DiD (64+ minus first) was $-0.72\pm0.39$ / $-0.68\pm0.69$ / $-0.50\pm1.04$ points, under 2 SEM,
-and did not replicate in the main run. Its early targets ($t<56$) were off-distribution (+36 to +270\%), which is why
-the main run evaluates only $t\ge65$.
+\textbf{Preliminary run.} An earlier run started from r9 at 140k and let the R layers read the registers of all
+earlier frames, with only 10k steps of fine-tuning. That model had not adapted (validation loss 4\% above its control)
+and was worse everywhere, so we reran with a 16-frame window from the better-trained base.
+
+\FloatBarrier
+\section{Some Deviations Along the Way}\label{app:deviations}
+
+First, as mentioned in my presentation, there was significant difficulty in getting initial training runs for getting the register attention models to work in early stages. One of the big reasons for this was that I was trying to train the model on expanding window size of registers, and this was not really a sound decision in retrospect, as adapting to that would require significant training if even realistic.
+
+Besides this, some other points to make are mainly on training length: initially we wanted to have 50k steps at a constant learning rate, and I wanted to wrap these runs up due to time constraints, so because the validation loss was
+still falling I decayed learning rate in all runs to 0 by step 70k. Unfortunately it still didn't look like we were still nearly as close to converged as I wanted, so some training runs were continued to 140k (at the cost of painstaking GPU rental costs to my wallet), and r9 to 240k for the purposes of having a pretty converged model to run Experiment~2.
+
+% \item \textbf{Evaluation.} Generation metrics use 64 clips rather than the planned 256 (test loss and Experiment~2 use
+% 256), and FVD was not computed.
+% \item \textbf{Experiment 2.} The plan measured the quality of generated revisit frames with registers read over all
+% earlier frames. We instead measured one-step v-MSE with a clean history, which is cheaper and more precise but needs
+% memory less (Section~\ref{sec:q2}), and used a 16-frame window after the preliminary run (Appendix~\ref{app:q2}).
+% \end{itemize}
 
 \FloatBarrier
 \section{Samples}\label{app:samples}
@@ -640,79 +552,11 @@ generated frames 1, 3, \ldots, 23.}
 \begin{figure*}[p]
 \centering
 \includegraphics[width=0.94\textwidth]{samples_70k_clip3.pdf}
-\caption{Clip~3 at 70k (decayed, raw weights) for all eight Q1 models.}
+\caption{Clip~3 at 70k (decayed, raw weights) for all eight Experiment~1 models.}
 \label{fig:samples-70k}
 \end{figure*}
 
-\FloatBarrier
-\section{Paired Comparisons}\label{app:paired}
-For completeness, differences between models computed per clip (same clips, same noise), mean $\pm$ standard error
-over clips. These errors reflect clip sampling only, not training randomness, which is larger (Section~\ref{sec:setup}).
-
-\begin{table}[h]
-\caption{Q1: PSNR difference to stage 1 seed 0 (dB), decayed checkpoints, raw weights.}
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lcccc@{}}
-\toprule
-& \multicolumn{2}{c}{70k} & \multicolumn{2}{c}{140k} \\
-\cmidrule(lr){2-3}\cmidrule(l){4-5}
-Model & TF & Rollout & TF & Rollout \\
-\midrule
-Stage 1, seed 1 & \pmm{+0.67}{0.08} & \pmm{+0.42}{0.21} & & \\
-No registers & \pmm{+0.26}{0.07} & \pmm{+0.12}{0.23} & & \\
-r2 & \pmm{+0.11}{0.06} & \pmm{+0.20}{0.19} & & \\
-r4 & \pmm{-0.50}{0.06} & \pmm{-0.01}{0.27} & \pmm{-0.46}{0.06} & \pmm{-0.34}{0.25} \\
-r6 & \pmm{+0.38}{0.07} & \pmm{+0.52}{0.26} & \pmm{-0.00}{0.08} & \pmm{+0.33}{0.30} \\
-r8 & \pmm{+0.77}{0.07} & \pmm{+1.08}{0.31} & & \\
-r9 & \pmm{+0.24}{0.07} & \pmm{+1.05}{0.27} & \pmm{-0.14}{0.07} & \pmm{+0.58}{0.28} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[h]
-\caption{Q2: v-MSE change (\%), per-clip mean $\pm$ SEM, noise 0.2 / 0.5 / 0.8. DiD: per clip, the mean log ratio on
-far revisits minus that on first visits, in percentage points; memory would make it negative.}
-\footnotesize
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{@{}lccc@{}}
-\toprule
-& noise 0.2 & noise 0.5 & noise 0.8 \\
-\midrule
-\multicolumn{4}{@{}l}{\emph{16-frame arm vs window arm}} \\
-first visit & \pmm{+0.8}{0.1} & \pmm{+0.6}{0.1} & \pmm{-0.4}{0.2} \\
-far revisit & \pmm{+0.9}{0.2} & \pmm{+0.4}{0.4} & \pmm{+0.8}{0.6} \\
-DiD & \pmm{+0.09}{0.25} & \pmm{+0.10}{0.47} & \pmm{+1.50}{0.65} \\
-\midrule
-\multicolumn{4}{@{}l}{\emph{16-frame arm cut to $K=8$ at test time vs uncut}} \\
-first visit & \pmm{+1.0}{0.1} & \pmm{+2.2}{0.1} & \pmm{+4.0}{0.2} \\
-far revisit & \pmm{+0.5}{0.3} & \pmm{+1.8}{0.4} & \pmm{+2.2}{0.5} \\
-DiD & \pmm{-0.39}{0.26} & \pmm{-0.27}{0.47} & \pmm{-1.99}{0.62} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\FloatBarrier
-\section{Deviations from the Plan and Decision Log}\label{app:deviations}
-The plan was written on 2026-12-02 before any training. Deviations:
-\begin{itemize}
-\item \textbf{Model size} raised from 12 layers (33M) to 18 (48.7M) before the long runs, to have nine cross-frame
-layers.
-\item \textbf{Patterns.} Planned: stage~1, r2, r4. Added after seeing r2 and r4 at 50k: r6, r8, r9, a second
-stage~1 seed, and stage~1 without registers. The F-layer controls for r4 and r6 were configured but not run.
-\item \textbf{Schedules.} Planned: 50k constant steps. All runs were decayed to 70k once the validation loss was seen
-to be still falling; four were continued to 140k, and r9 to 240k to serve as the Q2 base.
-\item \textbf{Weights.} Planned: EMA. After a decay, raw weights were better, so decayed checkpoints are compared
-with raw weights.
-\item \textbf{Evaluation.} Planned: 256 clips for generation metrics; we used 64 (256 for test loss and Q2). FVD was
-not computed.
-\item \textbf{Q2 metric.} Planned: PSNR/LPIPS of generated revisit frames. Used: one-step v-MSE with a clean history,
-which is cheaper and more precise but demands less memory.
-\item \textbf{Q2 window.} Planned: all earlier frames. The preliminary run did so; the main run used $K{=}16$, chosen
-after the preliminary run showed the all-frames arm adapting slowly.
-\item \textbf{Q2 steps.} Launched at 30k, restarted at 18k on a wrong speed estimate, then extended to 25k by resuming
-from 5k, where both schedules coincide. Kept at 25k because the validation losses had matched by 10k.
-\end{itemize}
-Every run's logs, configs, evaluations and commands are in the repository's \texttt{results/} folder.
+\section{AI Statement}
+We used Claude to help with the compilation of results, summary of the experiment numbers (but not the interpretations of results), and outlining of the paper (but did very significant iterating on the paper by hand afterward to get it to its current stage). We did a lot of the proofreading back and forth with Claude after finishing. Claude played a major role in the writing of code and running of experiments (obviously).
 
 \end{document}

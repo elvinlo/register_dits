@@ -34,7 +34,7 @@ Also on tnr-1 (all non-checkpoint files are in the local tarball below): `~/q2/`
 
 ## Key weights: local copy
 
-`~/Downloads/register_dits_ckpts/` on the project laptop (7.6 GB, outside the repo) holds 17 checkpoints with model and EMA weights (no optimizer state), plus `step` and `config`. Each was verified by checksum against the instance. They load directly with `python -m regdit.evaluate <file> ... [--raw-weights]`; this was checked on r9 at 240k (identical metrics to the original).
+`ckpts/` in the repo checkout on the project laptop (7.4 GB, ignored by git; its own README lists every file) holds 17 checkpoints with model and EMA weights (no optimizer state), plus `step` and `config`. Each was verified by checksum against the instance. They load directly with `python -m regdit.evaluate <file> ... [--raw-weights]`; this was checked on r9 at 240k (identical metrics to the original).
 
 | Run | Files |
 |---|---|
